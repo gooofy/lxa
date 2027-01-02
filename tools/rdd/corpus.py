@@ -145,7 +145,7 @@ def _check_shown(m, name):
                   "gallery": ("get", "no_picture" if "no_picture" in v else "picture")}[field]
         if is_public(m):
             errs += ["%s: a public app needs %s.%s" % (name, field, k) for k in needed if k not in v]
-        if v.get("demo") and is_public(m) and "demo" not in str(m.get("name")).lower():
+        if v.get("demo") and "demo" not in str(m.get("name")).lower():
             errs.append("%s: the name of a demo version must say so" % name)
         if "picture" in v and "no_picture" in v:
             errs.append("%s: either gallery.picture or gallery.no_picture" % name)

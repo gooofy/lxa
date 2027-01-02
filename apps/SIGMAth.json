@@ -30,6 +30,6 @@
         "name": "demo of a commercial program"
     },
     "gallery": {
-        "faults": "At the time of the comparison it shows another window than on AmigaOS 3.1."
+        "faults": "The pictures were taken at different moments: on AmigaOS 3.1 it still shows its title, on lxa already the window that follows."
     }
 }

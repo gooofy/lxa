@@ -31,7 +31,7 @@
     },
     "gallery": {
         "tested": "A text in several styles was typed, saved, and loaded after a restart.",
-        "faults": "After saving, remains of the requester stay on the screen and the title still says Untitled."
+        "faults": "The saved file differs in a few bytes from the one AmigaOS 3.1 writes. With lxa 0.15.0 the title and the scroll bars were not brought up to date, and a part of the closed Save window stayed on the screen; both are repaired since."
     },
     "also_called": [
         "Pro Write"

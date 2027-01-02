@@ -25,7 +25,8 @@
         "name": "commercial"
     },
     "gallery": {
-        "tested": "An instrument and a score were loaded, the tempo changed, and the score saved and loaded after a restart."
+        "tested": "An instrument and a score were loaded, the tempo changed, and the score saved and loaded after a restart.",
+        "faults": "It shows another amount of free memory, and the button at the top right of its screen is one line less high than on AmigaOS 3.1."
     },
     "also_called": [
         "Aegis Sonix"

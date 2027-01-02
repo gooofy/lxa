@@ -1,6 +1,8 @@
 # Applications on lxa
 
-Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; the terms are in each entry. They were rated with lxa 0.15.0 to 0.17.0.
+Amiga programs that run on lxa, with a rating of how well. The authors of those in the overview gave them away free of charge; the terms are in each entry. They were rated with lxa 0.15.0 to 0.17.0.
+
+The results of 30 more, most of them commercial, are in a table without pictures: [Other programs](#other-programs).
 
 **The programs are not part of lxa.** To try one:
 
@@ -314,6 +316,65 @@ System information utility.
 - **Get it**: <https://aminet.net/package/util/moni/SysInfo>
 - **Install**: Make the directory `lxa-apps/SysInfo/bin` and unpack the archive there, so that its directory `SysInfo` is in `bin`.
 - **Start**: `python3 -m rdd play SysInfo`, with the program at `lxa-apps/SysInfo/bin/SysInfo/SysInfo`
+
+## Other programs
+
+These programs are sold, their terms are not known to us, or they are other versions of free programs above. lxa does not contain them and does not say where to get them. A program that is not on this page has not been tried, or there was nothing to compare; the names belong to their owners.
+
+| Program | Version | What it is | Rating | Tested | With lxa |
+|---|---|---|---|---|---|
+| AmiBlitz3 | 3.7.4 | BASIC compiler with its own editor | Gold | workflow | 0.15.0 |
+| AmigaBASIC | 1.2 | Microsoft BASIC interpreter for the Amiga | Gold | workflow | 0.17.0 |
+| AmigaOberon (OEd) | 3.10 | Oberon-2 compiler with the OEd editor | Silver | workflow | 0.15.0 |
+| AQB | 0.9.0a1 | BASIC compiler with integrated editor | Platinum | workflow | 0.15.0 |
+| Art Department Professional | 2.5.1 | ASDG image processing | Platinum | workflow | 0.17.0 |
+| Asm-Pro | 1.17 | 68000 assembler with its own editor | Platinum | start and more | 0.15.0 |
+| Aztec C | 5.x | Manx Aztec C compiler (command line) | Platinum | workflow | 0.17.0 |
+| BeckerText II | 2.x | Data Becker word processor (German) | Silver | workflow | 0.17.0 |
+| Blitz Basic 2 | 1.x | BASIC compiler and IDE (Acid Software) | Platinum | start | 0.15.0 |
+| Cluster 2 | 2.x | Oberon-like compiler IDE (custom-rendered UI) | Gold | workflow | 0.15.0 |
+| Deluxe Paint V | 5.2 | Electronic Arts' bitmap paint program | Silver | workflow | 0.15.0 |
+| Devpac | 3.18 | HiSoft 68000 assembler IDE | Platinum | start | 0.15.0 |
+| Directory Opus | 4.16 | Two-pane file manager | Gold | start | 0.15.0 |
+| EdWord Professional | 6.0 | Text editor | Gold | start and more | 0.15.0 |
+| Final Writer (German) | 4.x | SoftWood word processor | Silver | workflow | 0.15.0 |
+| FontView | 3.1 | Font viewer | Gold | start and more | 0.15.0 |
+| GadToolsBox | 3.0 | GadTools GUI designer / source generator | Platinum | start | 0.17.0 |
+| GFA-BASIC | 3.x | GFA BASIC interpreter | Silver | workflow | 0.15.0 |
+| KickPascal 2 | 2.0 | Integrated Pascal development environment | Gold | workflow | 0.15.0 |
+| MaxonBASIC | 3.00 | BASIC compiler IDE (German) | Platinum | start | 0.15.0 |
+| MaxonDevelop (Maxon C++ 4 Pro) | 4.0 | C/C++ IDE | Bronze | start and more | 0.15.0 |
+| PageStream | 2.1 | Desktop publishing program (Soft-Logik) | Platinum | workflow | 0.15.0 |
+| Personal Paint | 6.x | Cloanto bitmap paint program | Silver | start | 0.15.0 |
+| Professional Page | 4.0a | Desktop publishing program (Gold Disk) | Silver | workflow | 0.15.0 |
+| ProWrite | 3.3 | New Horizons word processor | Silver | workflow | 0.15.0 |
+| ReDit | 2.0 | Resource / GUI editor | Gold | start | 0.15.0 |
+| ReSource | 6.06 | Interactive disassembler | Platinum | start | 0.15.0 |
+| SIGMAth (demo) | 2.2 | Mathematics package demo (German) | Silver | start | 0.15.0 |
+| SIGMAth 2 | 2.0 | Mathematics package (German) | Platinum | start | 0.15.0 |
+| Sonix | 2.0 | Aegis music sequencer | Gold | workflow | 0.15.0 |
+
+What differs from AmigaOS 3.1:
+
+- **AmiBlitz3** (3.7.4): It shows another amount of free memory.
+- **AmigaBASIC** (1.2): It shows another number of free bytes at its start.
+- **AmigaOberon (OEd)** (3.10): While a compiled program runs there is one window more than on AmigaOS 3.1; the picture is the same.
+- **BeckerText II** (2.x): The saved file names another printer driver than the one AmigaOS 3.1 writes.
+- **Cluster 2** (2.x): The blinking cursor of the editor is on in the first picture and off in that of AmigaOS 3.1.
+- **Deluxe Paint V** (5.2): With lxa 0.15.0 the window for the screen mode did not show the chosen mode below its list, and menus had other widths. Repaired since; the rating is from before.
+- **Directory Opus** (4.16): It shows another amount of free memory and another time, and one scroll bar has another length.
+- **EdWord Professional** (6.0): Its clock showed another time at the start.
+- **Final Writer (German)** (4.x): The saved file differs from the one AmigaOS 3.1 writes in 16 places, which the program seems never to fill in.
+- **FontView** (3.1): The list of fonts lacks the outline fonts (CGTimes and others).
+- **GFA-BASIC** (3.x): Text in another font than topaz is written too close together (example SOFTFONT).
+- **KickPascal 2** (2.0): The Amiga key and the check mark in its menus have other colors.
+- **MaxonDevelop (Maxon C++ 4 Pro)** (4.0): With lxa 0.15.0 the information window closed at once; on AmigaOS 3.1 it stays while the program loads. Repaired since; the rating is from before.
+- **Personal Paint** (6.x): One dot of the picture differs. With lxa 0.15.0 an internal mark of a button differed, which nobody sees. Repaired since; the rating is from before.
+- **Professional Page** (4.0a): AmigaOS 3.1 shows the page in gray with remains of closed requesters; lxa shows it white.
+- **ProWrite** (3.3): The saved file differs in a few bytes from the one AmigaOS 3.1 writes. With lxa 0.15.0 the title and the scroll bars were not brought up to date, and a part of the closed Save window stayed on the screen; both are repaired since.
+- **ReDit** (2.0): It shows another amount of free memory.
+- **SIGMAth (demo)** (2.2): The pictures were taken at different moments: on AmigaOS 3.1 it still shows its title, on lxa already the window that follows.
+- **Sonix** (2.0): It shows another amount of free memory, and the button at the top right of its screen is one line less high than on AmigaOS 3.1.
 
 ---
 

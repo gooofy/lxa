@@ -4,6 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **Commercial programs**: the page of [applications](doc/apps.md#other-programs) says how well 30 programs run that are not free, or are other versions of free ones, and what differs from AmigaOS 3.1: among them Final Writer, Deluxe Paint V, PageStream 2.1 and KickPascal. It has no pictures of them and no addresses.
 - **Several lxa on one computer** each use their own files: the ROM and the system files come from `share/lxa` beside the program. Before, an older lxa in `/usr` or `/usr/local` filled `~/.lxa` with its files for a newer one elsewhere. An installation can be moved to another directory, and a `lxa.rom` in the current directory no longer counts ([doc/building.md](doc/building.md#2-build-and-install) has the order). A `lxa.rom` in the directory that `LXA_DATA_DIR` names is used now, and one in `~/.lxa` or `LXA_PREFIX` only when no installation has one; each needs its `lxa.rom.map` beside it, and `rom_path` in `config.ini` still goes before all.
 - **SysInfo** works on all its pages, and so does its benchmark. It finds the clock, the AGA chips and the revisions of Ramsey and Gary as on an A4000 (probes `exec/chipids`, `exec/battclock`). It is on the page of [applications](doc/apps.md), rated silver.
 - **battclock.resource**: programs read the time of the host there; what they write counts until lxa ends and never changes the host's clock.

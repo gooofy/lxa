@@ -50,9 +50,9 @@ Minimal manifest (`apps/Asm-One.json`):
 | `test` | Defaults for the shallow sweep: timeout (seconds), expected return code. |
 | `kind` (optional) | `gui` (default) or `cli`; a CLI tool's scenario snapshots without a screen. |
 | `licence` | `{"name": ..., "stated_in": ...}`: the license, and the document that states it. For a demo version also `"demo"`: what it cannot do, e.g. `"cannot save"`. |
-| `public` (optional) | `true`: the app may be shown publicly, in `doc/apps.md` and the README. **Without this field it may not.** See below. |
+| `public` (optional) | `true`: the app may be shown publicly, with a picture and its address, in `doc/apps.md` and the README. **Without this field it may not**: `doc/apps.md` then has its results only. See below. |
 | `gallery` (optional) | What the app gallery says about it, see below. |
-| `also_called` (optional) | Other names of the program, such as short ones. The public page may not name an app that is not public, by none of its names. |
+| `also_called` (optional) | Other names of the program, such as short ones. On the public page the entries of free apps may not name an app that is not public, by none of its names. |
 | `source` (optional) | Where the binary came from (Fish disk, Aminet path, vendor), for provenance; where that is not known, "the user's own copy". No manifest names a place on somebody's own disk (`corpus.py --check`). |
 
 **`start`: what a program needs to start.** `rdd play` and the scenarios both
@@ -87,6 +87,16 @@ a program that only somebody else uploaded. (SysInfo calls itself shareware, but
 its terms let anybody pass on the whole program, and it asks for a donation only.) In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture` or `gallery.no_picture`.
 
+**Apps that are not public** are in the section "Other programs" of
+`doc/apps.md`: name, version, `description`, rating, what was rated and with
+which lxa, and below the table `gallery.faults`. There is one row for each
+`name` and `version`; what the page has as a free app already, and what is
+`untested`, is left out. So `name`, `version`, `description` and
+`gallery.faults` are on the public page for every app. They must not have an
+address, a link, a file name of a disk or an archive, a path, a serial number,
+or a word on where a copy came from or its state; the generator refuses what it
+can recognize. The other fields are not shown there.
+
 The license also decides where reference captures of the app are (`ref/` of its
 goldens): captures of programs that are not freely licensed are kept outside of
 the repository (`doc/rdd-snapshot.md`). An app is freely licensed when it is
@@ -95,8 +105,8 @@ the repository (`doc/rdd-snapshot.md`). An app is freely licensed when it is
 development version of a free program need not be public.
 
 A demo version has a manifest of its own, with `licence.demo` and "demo" in
-its name. The full version stays private, and the entry of the demo may not
-name it either (its own name, address and path may contain the name).
+its name. The full version has its row among the other programs, and the
+entry of the demo may not name it (its own name, address and path may contain the name).
 
 **`gallery`: texts for `rdd appgallery`.** `licence`, `public`, `gallery` and `also_called`
 do not repeat reference runs when they change.
@@ -107,7 +117,7 @@ do not repeat reference runs when they change.
 | `needs` | What it needs that does not come with it, and where to get that. |
 | `install` | What to do with the archives so that the program is where the manifest says: directories to make or to rename. Try it with the real download. |
 | `tested` | What was done beyond the start. Required when the app has a workflow or more than one scenario, an error when only its start is rated. |
-| `faults` | What is wrong, one sentence for users. Required for silver, bronze and garbage. |
+| `faults` | What is wrong, one short sentence for users, from recorded evidence (pictures, goldens, the roadmap). Required for silver, bronze and garbage, and for gold in an app that is not public. `doc/apps.md` shows it for every app. Nothing is wrong: leave it out, and say in `tested` what was not tried. |
 | `picture` | What the picture shows (its alternative text). |
 | `no_picture` | In place of `picture`: why the public page has none, one sentence for users. The program's picture then goes to the private gallery only. |
 
@@ -134,7 +144,7 @@ cd tools
 python3 -m rdd compat [--out ../build/rdd-apps]  # twin-run the app and workflow scenarios, rewrite compat.yaml
 python3 -m rdd compat --no-run --out DIR         # re-derive compat.yaml from an existing run
 python3 -m rdd appgallery capture [App...]       # pictures from tests/scenarios/gallery/, on lxa
-python3 -m rdd appgallery public                 # doc/apps.md: the public apps
+python3 -m rdd appgallery public                 # doc/apps.md: the public apps, the others as a table
 python3 -m rdd appgallery private [--out DIR]    # a page with all apps, outside of any git work tree
 python3 -m rdd dashboard                         # compat.yaml -> build/rdd/dashboard.html
 python3 -m rdd loop                              # also refreshes compat.yaml; fails on a rating drop

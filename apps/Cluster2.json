@@ -30,7 +30,8 @@
         "name": "commercial"
     },
     "gallery": {
-        "tested": "A module was typed, saved, compiled, linked and run, and loaded after a restart."
+        "tested": "A module was typed, saved, compiled, linked and run, and loaded after a restart.",
+        "faults": "The blinking cursor of the editor is on in the first picture and off in that of AmigaOS 3.1."
     },
     "also_called": [
         "Cluster"

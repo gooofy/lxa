@@ -28,7 +28,7 @@
         "name": "commercial"
     },
     "gallery": {
-        "faults": "One internal gadget flag differs; nothing of it is visible."
+        "faults": "One dot of the picture differs. With lxa 0.15.0 an internal mark of a button differed, which nobody sees. Repaired since; the rating is from before."
     },
     "also_called": [
         "PPaint"

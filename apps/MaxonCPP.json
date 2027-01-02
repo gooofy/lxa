@@ -30,7 +30,7 @@
         "name": "commercial"
     },
     "gallery": {
-        "faults": "The information window closes at once and the editor opens; on AmigaOS 3.1 it stays while the program loads.",
+        "faults": "With lxa 0.15.0 the information window closed at once; on AmigaOS 3.1 it stays while the program loads. Repaired since; the rating is from before.",
         "tested": "The information window that opens first was also compared on its own."
     },
     "also_called": [

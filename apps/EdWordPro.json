@@ -35,6 +35,7 @@
         "EdWord Pro"
     ],
     "gallery": {
-        "tested": "Text was typed; its message and its windows for a line number and for a text to find were used."
+        "tested": "Text was typed; its message and its windows for a line number and for a text to find were used.",
+        "faults": "Its clock showed another time at the start."
     }
 }

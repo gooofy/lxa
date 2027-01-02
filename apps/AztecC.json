@@ -29,8 +29,7 @@
         "name": "commercial"
     },
     "gallery": {
-        "tested": "A C program was to be compiled, linked and run with make.",
-        "faults": "None known. Tried were make, cc, as and ln with a small C program; not the debuggers, the editor and the other tools."
+        "tested": "A small C program was compiled, linked and run with make, which used cc, as and ln. The debuggers, the editor and the other tools were not tried."
     },
     "also_called": [
         "Aztec"

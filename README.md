@@ -24,7 +24,7 @@ There is no ready-made download yet: you [build lxa from source](doc/building.md
 
 The font, the gadgets and the mouse pointers are lxa's own artwork, under its MIT license. They have the sizes of AmigaOS 3.1's, so windows and texts are laid out as there, but they do not look the same. You can load another look; the original one you save in a file on your own Amiga, with a program that comes with lxa: [doc/look.md](doc/look.md).
 
-**[Applications on lxa](doc/apps.md)** shows free programs, each with a picture: how well it runs, and where to get it.
+**[Applications on lxa](doc/apps.md)** shows free programs, each with a picture: how well it runs, and where to get it. A [second table](doc/apps.md#other-programs) says how well commercial ones run, such as Final Writer, Deluxe Paint V and KickPascal; they are not part of lxa.
 
 ## Features
 
@@ -353,7 +353,7 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Current Status
 
-**Version 0.17.0**: lxa has a font, gadgets and mouse pointers of its own; AmigaOS's can be loaded from your own Amiga ([doc/look.md](doc/look.md)). Nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, gadgets, texts and saved files with it. They compare pictures, too, with AmigaOS 3.1's font and gadgets loaded, because lxa's own look is a different one. Other applications are at different stages; [apps/compat.yaml](apps/compat.yaml) has their ratings.
+**Version 0.17.0**: lxa has a font, gadgets and mouse pointers of its own; AmigaOS's can be loaded from your own Amiga ([doc/look.md](doc/look.md)). Nine programs of the [gallery](doc/apps.md), among them AmiBlitz 3.15, DICE-nx, Directory Opus 5 and the demo version of PageStream, match AmigaOS 3.1 in tests of whole workflows (edit, compile, run, save, reload and the like). lxa is developed against a real AmigaOS 3.1 reference system, and automated tests compare windows, gadgets, texts and saved files with it. They compare pictures, too, with AmigaOS 3.1's font and gadgets loaded, because lxa's own look is a different one. Other applications are at different stages: the gallery has a [table of commercial ones](doc/apps.md#other-programs), and [apps/compat.yaml](apps/compat.yaml) has all ratings.
 
 - [CHANGELOG.md](CHANGELOG.md) - what changed in each version; [doc/releases](doc/releases) has the notes of the releases
 - [roadmap.md](roadmap.md) - detailed status and future plans

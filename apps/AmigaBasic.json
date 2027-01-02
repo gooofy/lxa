@@ -29,8 +29,8 @@
         "name": "commercial"
     },
     "gallery": {
-        "tested": "A program was typed, run and saved; after a restart it should be loaded and run.",
-        "faults": "None known. Of the demos that come with it only Library was tried."
+        "tested": "A program was typed, run and saved, and loaded and run again after a restart. Of the demos that come with it only Library was tried.",
+        "faults": "It shows another number of free bytes at its start."
     },
     "also_called": [
         "Amiga Basic"

@@ -20,7 +20,7 @@
     },
     "gallery": {
         "tested": "A mode was chosen; a line and a rectangle were drawn, saved and loaded again.",
-        "faults": "The mode window does not repeat the chosen mode below its list, and entries of the History menu are too narrow."
+        "faults": "With lxa 0.15.0 the window for the screen mode did not show the chosen mode below its list, and menus had other widths. Repaired since; the rating is from before."
     },
     "also_called": ["DPaint", "DPaint V", "Deluxe Paint"]
 }

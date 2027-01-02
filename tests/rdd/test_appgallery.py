@@ -93,7 +93,13 @@ class PublicPage(Base):
         return appgallery.write_public(manifests, db or database(manifests), self.page)
 
     def test_no_private_app_gets_in(self):
-        manifests = {"Secret%d" % i: manifest("Secret%d" % i, **m) for i, m in enumerate(NOT_PUBLIC)}
+        """among the free ones, which have a picture and an address"""
+        for m in NOT_PUBLIC:
+            manifests = {"Free": free("Free"), "Secret": manifest("Secret", **m)}
+            self.assertEqual([e["app"] for e in appgallery.entries(manifests, database(manifests))], ["Free"], m)
+        valid = [m for m in NOT_PUBLIC if not corpus.validate(manifest("Secret", **m), "Secret")]
+        self.assertGreater(len(valid), 2)
+        manifests = {"Secret%d" % i: manifest("Secret%d" % i, **m) for i, m in enumerate(valid)}
         manifests["Free"] = free("Free")
         manifests["SecretAlias"] = {"dir": "SecretAlias", "alias_of": "Secret0"}
         self.picture("Free")
@@ -101,7 +107,8 @@ class PublicPage(Base):
         with open(self.page) as f:
             text = f.read()
         self.assertIn("Free", text)
-        self.assertNotIn("Secret", text)
+        self.assertNotIn("Secret", appgallery.without_others(text))
+        self.assertIn("Secret0", appgallery.others_of(text))
         self.assertEqual(os.listdir(self.pictures), ["Free.png"])
 
     def test_the_page_says_with_which_lxa_its_programs_were_rated(self):
@@ -197,7 +204,7 @@ class PublicPage(Base):
         with open(self.page) as f:
             text = f.read()
         self.assertFalse(corpus.is_public(full))
-        self.assertNotIn("Paint2", text)
+        self.assertNotIn("Paint2", appgallery.without_others(text))
         self.assertEqual([e["app"] for e in appgallery.entries(m, database(m))], ["PaintDemo"])
         # nor may the demo's entry speak of the full version, or its picture be there
         for more in (dict(description="like Paint 2"), dict(gallery=dict(GALLERY, picture="Paint 2 at work"))):
@@ -304,6 +311,89 @@ class PublicPage(Base):
         self.assertIn("not compared", e["tested"].lower())
 
 
+class OtherPrograms(unittest.TestCase):
+    """The section of doc/apps.md about the programs that are not free."""
+    def section(self, manifests, **ratings):
+        db = database(manifests, **ratings)
+        text = appgallery.render_public(dict(manifests, Free=free("Free")), dict(db, apps=dict(db["apps"], Free=rated())))
+        return appgallery.others_of(text)
+
+    def rows(self, *args, **ratings):
+        return re.findall(r"^\| (?!Program |---)(.*) \|$", self.section(*args, **ratings), re.M)
+
+    def test_a_row_says_what_is_known(self):
+        m = {"scrt": manifest("scrt", name="Secret Paint", version="2.1", description="paint program",
+                              gallery={"tested": "A line was drawn."})}
+        self.assertEqual(self.rows(m, scrt=rated("platinum", "workflow")),
+                         ["Secret Paint | 2.1 | paint program | Platinum | workflow | 0.15.0"])
+        self.assertEqual(self.rows({"scrt": dict(m["scrt"], gallery={})}),
+                         ["Secret Paint | 2.1 | paint program | Gold | start | 0.15.0"])
+
+    def test_it_comes_after_the_free_ones_which_are_not_in_it(self):
+        m = {"Secret": manifest("Secret"), "Free": free("Free")}
+        text = appgallery.render_public(m, database(m))
+        self.assertGreater(text.index("## Other programs"), text.index("**Start**"))
+        self.assertNotIn("| Free |", appgallery.others_of(text))
+        self.assertEqual(appgallery.without_others(text).count("Secret"), 0)
+        self.assertIn(appgallery.TRADEMARKS, appgallery.without_others(text))
+
+    def test_neither_picture_nor_address(self):
+        m = {"Secret": manifest("Secret", source="Disk 17", notes=["from a box"], executable="bin/Scr1",
+                                gallery={"get": "https://example.org/secret", "picture": "a secret window",
+                                         "install": "Unpack secret.lha.", "needs": "gold.library"})}
+        text = self.section(m)
+        for word in ("https", "example", "window", "lha", "gold.library", "Disk 17", "box", "Scr1", "!["):
+            self.assertNotIn(word, text)
+
+    def test_a_text_that_says_where_a_program_is_gets_refused(self):
+        for text in ("See http://example.org.", "See www.example.org.", "From secret.adf.", "From SECRET.LHA.",
+                     "From secret.dms.", "In /home/me/secret.", "In /mnt/disk.", "[here](secret.md)", "![x](y.png)",
+                     "Serial number 123."):
+            for bad in (dict(gallery={"faults": text}), dict(description=text), dict(name=text), dict(version=text)):
+                with self.assertRaises(appgallery.GalleryError, msg=bad):
+                    self.section({"Secret": manifest("Secret", **bad)})
+
+    def test_sorted_by_name_whatever_the_rating_and_the_case(self):
+        m = {n: manifest(n, gallery={"faults": "Wrong."}) for n in ("beta", "Alpha", "Gamma")}
+        self.assertEqual([r.split(" |")[0] for r in self.rows(m, Gamma=rated("platinum"), Alpha=rated("bronze"))],
+                         ["Alpha", "beta", "Gamma"])
+
+    def test_one_row_for_each_program_and_version(self):
+        faults = {"faults": "Wrong."}
+        m = {"Cop1": manifest("Cop1", name="Paint", gallery=faults), "Cop2": manifest("Cop2", name="paint", gallery=faults),
+             "Cop0": manifest("Cop0", name="Paint", version="0.9"), "COP1_alias": {"dir": "COP1", "alias_of": "Cop1"},
+             "Cop3": manifest("Cop3", name="Free"), "FreeOld": manifest("FreeOld", name="Free", version="0.5")}
+        db = dict(Cop1=rated("platinum"), Cop2=rated("silver"))
+        rows = self.rows(m, **db)
+        self.assertEqual([r.split(" | ")[:2] for r in rows], [["Free", "0.5"], ["Paint", "0.9"], ["paint", "1.0"]])
+        self.assertIn("Silver", rows[2])            # of two copies the lower rating: no claim is too high
+
+    def test_untested_ones_are_left_out(self):
+        m = {"Dark": manifest("Dark"), "Secret": manifest("Secret")}
+        self.assertNotIn("Dark", self.section(m, Dark=rated("untested")))
+
+    def test_a_demo_is_named_as_one(self):
+        demo = {"name": "commercial", "stated_in": "ReadMe", "demo": "cannot save"}
+        self.assertNotEqual(corpus.validate(manifest("Secret", licence=demo), "Secret"), [])
+        self.assertEqual(corpus.validate(manifest("Secret", name="Secret (demo)", licence=demo), "Secret"), [])
+
+    def test_known_differences_have_a_line_each(self):
+        m = {"Secret1": manifest("Secret1"), "Secret2": manifest("Secret2"),
+             "Secret3": manifest("Secret3", gallery={"faults": "It has no help."}),
+             "Secret0": manifest("Secret0", version="3", gallery={"faults": "The title is missing."})}
+        text = self.section(m, Secret1=rated("platinum"), Secret3=rated("platinum"), Secret0=rated("silver"))
+        self.assertEqual(re.findall("^- (.*)$", text, re.M),
+                         ["**Secret0** (3): The title is missing.",
+                          "**Secret2** (1.0): Small differences in the picture; nothing else seen in the test.",
+                          "**Secret3** (1.0): It has no help."])
+
+    def test_no_section_without_such_programs(self):
+        m = {"Free": free("Free")}
+        text = appgallery.render_public(m, database(m))
+        self.assertNotIn("ther programs", text)
+        self.assertEqual(appgallery.without_others(text), text)
+
+
 class PrivatePage(Base):
     def setUp(self):
         super().setUp()
@@ -391,7 +481,7 @@ class Committed(unittest.TestCase):
     def test_no_private_app(self):
         apps = corpus.apps(self.manifests)
         public = {n for n, m in apps.items() if m.get("public") is True}
-        text = appgallery.without_longer_names(self.text, self.manifests)
+        text = appgallery.without_longer_names(appgallery.without_others(self.text), self.manifests)
         self.assertTrue(public)
         self.assertLess(len(public), len(apps))
         self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public if "no_picture" not in apps[n]["gallery"]})
@@ -404,6 +494,30 @@ class Committed(unittest.TestCase):
                 for word in words:
                     self.assertIsNone(re.search(r"(?<!\w)%s(?!\w)" % re.escape(word), text, re.I), word)
         self.assertNotIn(os.path.basename(appgallery.PRIVATE_DIR), self.text)
+
+    def test_the_other_programs(self):
+        text = appgallery.others_of(self.text)
+        rows = [r.split(" | ") for r in re.findall(r"^\| (?!Program |---)(.*) \|$", text, re.M)]
+        apps = corpus.apps(self.manifests)
+        self.assertEqual(sorted((r[0], r[1]) for r in rows),
+                         sorted({(m["name"], m["version"]) for n, m in apps.items()
+                                 if m.get("public") is not True and self.db["apps"][n]["rating"] != "untested"}))
+        self.assertEqual([r[0].casefold() for r in rows], sorted(r[0].casefold() for r in rows))
+        free_ones = {(m["name"], m["version"]) for m in apps.values() if m.get("public") is True}
+        self.assertFalse(free_ones & {(r[0], r[1]) for r in rows})
+        for word in ("http", "www.", "![", "](", ".adf", ".lha", ".dms", ".lzx", ".zip", "/home", "/mnt", "/media",
+                     "lxa-apps", "serial", "archive", "floppy", "own copy", "<img", "<a "):
+            self.assertNotIn(word, text.lower())
+        for m in apps.values():
+            if m.get("public") is not True:
+                for private in [m["executable"], m.get("source"), *m.get("notes", ())]:
+                    if private and len(private) > 12:
+                        self.assertNotIn(private, text)
+
+    def test_what_differs_is_said_in_words_of_its_own(self):
+        for name, m in corpus.apps(self.manifests).items():
+            if m.get("public") is not True and self.db["apps"][name]["rating"] in ("gold", "silver", "bronze", "garbage"):
+                self.assertTrue(m.get("gallery", {}).get("faults"), name)
 
     def test_every_app_can_be_shown_privately(self):
         self.assertEqual(len(appgallery.entries(self.manifests, self.db, private=True)),

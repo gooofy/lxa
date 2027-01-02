@@ -34,7 +34,8 @@ with the reference cache). Then:
 2. Update `gallery.faults` and `gallery.tested` in `apps/<App>.json`.
 3. `python3 -m rdd appgallery capture <App>` where an app looks different now;
    look at the picture. Only our own texts and programs may be in it.
-4. `python3 -m rdd appgallery public` rewrites `doc/apps.md`; ctest
+4. `python3 -m rdd appgallery public` rewrites `doc/apps.md` (entries of the free apps, and the
+   table "Other programs" with `gallery.faults` of the others); ctest
    `rdd_python` fails when it does not fit the ratings. `... private` writes
    the page with all apps outside the repository.
 

@@ -37,7 +37,8 @@
         "name": "commercial"
     },
     "gallery": {
-        "tested": "Programs were typed, loaded, corrected, compiled, run and saved, also as programs of their own."
+        "tested": "Programs were typed, loaded, corrected, compiled, run and saved, also as programs of their own.",
+        "faults": "The Amiga key and the check mark in its menus have other colors."
     },
     "also_called": [
         "KickPascal",

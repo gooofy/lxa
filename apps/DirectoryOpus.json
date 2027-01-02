@@ -16,7 +16,7 @@
         "name": "commercial"
     },
     "gallery": {
-        "faults": "The memory display and the length of a scroll bar differ."
+        "faults": "It shows another amount of free memory and another time, and one scroll bar has another length."
     },
     "also_called": ["DOpus"]
 }
