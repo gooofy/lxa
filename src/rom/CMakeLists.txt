@@ -157,17 +157,26 @@ add_custom_command(
 )
 list(APPEND ROM_OBJECTS ${CMAKE_CURRENT_BINARY_DIR}/look.o)
 
-# Link the ROM hunk
+# Link the ROM hunk.  With names relative to this directory: lxa reads the map when it
+# starts, so it is installed, and the paths of this computer are nobody's business.
+# ("./", because lxa takes a name behind an address for a symbol.)
 set(ROM_HUNK "${CMAKE_CURRENT_BINARY_DIR}/lxa.rom.hunk")
 set(ROM_BIN "${CMAKE_CURRENT_BINARY_DIR}/lxa.rom.bin")
 set(ROM_FILE "${CMAKE_CURRENT_BINARY_DIR}/lxa.rom")
+
+set(ROM_LINK_OBJECTS)
+foreach(obj ${ROM_OBJECTS})
+    get_filename_component(name ${obj} NAME)
+    list(APPEND ROM_LINK_OBJECTS ./${name})
+endforeach()
 
 # Linker script
 set(LINKER_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/rom.ld")
 
 add_custom_command(
     OUTPUT ${ROM_HUNK}
-    COMMAND ${M68K_LD} -T ${LINKER_SCRIPT} -o ${ROM_HUNK} -Map ${CMAKE_CURRENT_BINARY_DIR}/lxa.rom.map ${ROM_OBJECTS}
+    COMMAND ${M68K_LD} -T ${LINKER_SCRIPT} -o lxa.rom.hunk -Map lxa.rom.map ${ROM_LINK_OBJECTS}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     DEPENDS ${ROM_OBJECTS} ${LINKER_SCRIPT}
     COMMENT "Linking ROM hunk"
 )
@@ -202,9 +211,8 @@ add_custom_target(rom-room ALL
 add_dependencies(rom-room lxa.rom)
 
 # Install the ROM
-install(FILES ${ROM_FILE}
+install(FILES ${ROM_FILE} ${ROM_FILE}.map
     DESTINATION share/lxa
-    RENAME lxa.rom
 )
 
 # Disassembly target

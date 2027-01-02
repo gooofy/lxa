@@ -554,7 +554,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         add_test(
             NAME build_path_check
             COMMAND ${Python3_EXECUTABLE}
-                ${CMAKE_SOURCE_DIR}/tools/build_path.py ${CMAKE_SOURCE_DIR}
+                ${CMAKE_SOURCE_DIR}/tools/build_path.py --path=${CMAKE_SOURCE_DIR}
                 ${CMAKE_BINARY_DIR}/target/rom/lxa.rom
                 ${CMAKE_BINARY_DIR}/target/sys
         )

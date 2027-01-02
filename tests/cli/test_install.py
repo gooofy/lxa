@@ -1,10 +1,12 @@
 """What `make install` puts on the disk: it runs from wherever it is, with its own files and
-not with those of another lxa on the same computer."""
+not with those of another lxa on the same computer, and it does not tell who built it."""
 
 import os
+import pwd
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -167,6 +169,16 @@ class InstallTest(unittest.TestCase):
         self.assertRegex(err, r"\Alxa: [^\n]*/\.lxa[^\n]*\n\Z")         # the first run says so, and nothing else
         for drawer in ("C", "Devs", "Libs", "S", "System"):
             self.assertRegex(out, r"(?m)^ +%s \(dir\)" % drawer)
+
+    def test_no_path_of_the_builder(self):
+        """Neither the sources, nor the build, nor the home of who built it, in no file."""
+        if self.cache.get("LXA_COVERAGE", "OFF").upper() in ("ON", "1", "TRUE", "YES"):
+            self.skipTest("built for coverage: gcov has to find the sources")
+        paths = {self.cache["CMAKE_HOME_DIRECTORY"], self.cache["CMAKE_CACHEFILE_DIR"], pwd.getpwuid(os.getuid()).pw_dir}
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_path.py"), "--every-file",
+                            *("--path=" + p for p in paths if p.strip("/")), self.installed],
+                           stdout=subprocess.PIPE, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
 
 
 if __name__ == "__main__":

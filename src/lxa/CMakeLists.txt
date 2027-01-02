@@ -89,6 +89,24 @@ if(LXA_COVERAGE)
     set(LXA_COVERAGE_LINK_OPTIONS --coverage)
 endif()
 
+# What is installed does not tell where it was built, neither in the debug information nor in
+# assert(): "src/lxa/vfs.c", and the build directory is "build".  A debugger that is started
+# in the source directory finds the files (doc/building.md).  gcov needs the real paths.
+# Each directory as CMake writes it, and with symbolic links resolved; the last option that
+# fits counts, and the build directory may be in the source directory.
+include(CheckCCompilerFlag)
+check_c_compiler_flag(-ffile-prefix-map=/a=/b HAVE_FILE_PREFIX_MAP)
+if(HAVE_FILE_PREFIX_MAP AND NOT LXA_COVERAGE)
+    get_filename_component(_source_real ${CMAKE_SOURCE_DIR} REALPATH)
+    get_filename_component(_build_real ${CMAKE_BINARY_DIR} REALPATH)
+    foreach(dir ${_source_real} ${CMAKE_SOURCE_DIR})
+        list(APPEND LXA_COMPILE_OPTIONS -ffile-prefix-map=${dir}/=)
+    endforeach()
+    foreach(dir ${_build_real} ${CMAKE_BINARY_DIR})
+        list(APPEND LXA_COMPILE_OPTIONS -ffile-prefix-map=${dir}=build)
+    endforeach()
+endif()
+
 # Phase 126: Optional profiling build
 option(PROFILE_BUILD "Enable per-ROM-function profiling instrumentation" OFF)
 if(PROFILE_BUILD)
@@ -96,12 +114,6 @@ if(PROFILE_BUILD)
     list(APPEND LXA_COMPILE_OPTIONS -fno-omit-frame-pointer)
     list(APPEND LXA_COMPILE_DEFINITIONS PROFILE_BUILD)
 endif()
-
-# Common compile definitions
-set(LXA_COMPILE_DEFINITIONS
-    LXA_DATA_DIR=\"${LXA_DATA_DIR}\"
-    LXA_DEFAULT_PREFIX=\"${LXA_DEFAULT_PREFIX}\"
-)
 
 if(SDL2_FOUND)
     list(APPEND LXA_COMPILE_DEFINITIONS SDL2_FOUND)

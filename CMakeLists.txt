@@ -14,10 +14,6 @@ if(NOT DEFINED CMAKE_INSTALL_PREFIX)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/usr" CACHE PATH "Installation prefix")
 endif()
 
-# Option to set LXA system data directory
-set(LXA_DATA_DIR "${CMAKE_INSTALL_PREFIX}/share/lxa" CACHE PATH "LXA system data directory")
-set(LXA_DEFAULT_PREFIX "$ENV{HOME}/.lxa" CACHE STRING "Default LXA prefix for user environments")
-
 # Define host and target build directories
 set(HOST_BINARY_DIR "${CMAKE_BINARY_DIR}/host")
 set(TARGET_BINARY_DIR "${CMAKE_BINARY_DIR}/target")
@@ -101,34 +97,6 @@ endif()
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/src/regina/COPYING-LIB
     DESTINATION share/lxa)
 
-# Also install the generated commands and ROM to the system template
-install(CODE "
-    # file(COPY) does not know DESTDIR, which packages are made with
-    # Copy commands to the installed template after they're built
-    if(EXISTS \"${CMAKE_BINARY_DIR}/target/sys/C\")
-        file(COPY \"${CMAKE_BINARY_DIR}/target/sys/C/\" 
-            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/System/C\"
-            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-        )
-    endif()
-    if(EXISTS \"${CMAKE_BINARY_DIR}/target/sys/System\")
-        file(COPY \"${CMAKE_BINARY_DIR}/target/sys/System/\" 
-            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/System/System\"
-            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-        )
-    endif()
-    if(EXISTS \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom\")
-        file(COPY \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom\" 
-            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/\"
-        )
-    endif()
-    if(EXISTS \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom.map\")
-        file(COPY \"${CMAKE_BINARY_DIR}/target/rom/lxa.rom.map\" 
-            DESTINATION \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/lxa/\"
-        )
-    endif()
-")
-
 # Custom target to install system commands into the template
 add_custom_target(install-sys-commands
     COMMENT "Installing system commands to template directory"
@@ -193,8 +161,6 @@ add_custom_target(coverage
 message(STATUS "")
 message(STATUS "LXA Configuration:")
 message(STATUS "  Install prefix:       ${CMAKE_INSTALL_PREFIX}")
-message(STATUS "  Data directory:       ${LXA_DATA_DIR}")
-message(STATUS "  Default user prefix:  ${LXA_DEFAULT_PREFIX}")
 message(STATUS "  Cross-compiler:       ${M68K_GCC}")
 message(STATUS "  Unit tests:           ${BUILD_UNIT_TESTS}")
 message(STATUS "  Google Tests:         ${BUILD_GTESTS}")

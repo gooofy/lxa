@@ -633,7 +633,7 @@ BPTR bcpl_str = MKBADDR(ptr) | 0x80000000;
 ### GDB Debugging
 
 ```bash
-# Debug host emulator
+# Debug host emulator (in the source directory, where gdb finds the files)
 gdb --args lxa myprogram
 
 # Useful commands

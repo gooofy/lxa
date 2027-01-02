@@ -75,13 +75,23 @@ The first start makes `~/.lxa` with the system files; later versions bring them 
 | | |
 |---|---|
 | `bin/lxa` | the program |
-| `share/lxa/lxa.rom` | the ROM; lxa finds it beside its own `bin` |
+| `share/lxa/lxa.rom`, `lxa.rom.map` | the ROM and the names of its functions; lxa needs both |
 | `share/lxa/System/` | `C`, `Libs`, `Devs` and the other drawers of `SYS:` |
 | `share/lxa/config.ini` | the settings of a new `~/.lxa` |
 | `share/lxa/THIRD-PARTY.md`, `LICENSE`, `COPYING-LIB` | licenses |
 | `lib/liblxa.a`, `include/lxa_api.h` | for programs that drive lxa, such as the tests |
 
-The directory of the sources is not needed after that. An lxa in `/usr/share/lxa` or `/usr/local/share/lxa` goes before one in another prefix when `~/.lxa` gets its files: remove the older one, or set `LXA_DATA_DIR` to `<prefix>/share/lxa`.
+The directory of the sources is not needed after that, and the whole installation can be moved to another place: lxa looks for its files from where the program is. None of the files contains a path of the computer on which it was built.
+
+Several lxa can be installed side by side; each uses its own files. The ROM and the files that `~/.lxa` gets come from the first of these places that has them (`System` in it):
+
+1. the directory that `LXA_DATA_DIR` names
+2. `../share/lxa` beside the program, whatever link it was started through
+3. `target/sys` and `target/rom` of the build directory, for a program that is not installed
+4. `/usr/local/share/lxa`
+5. `/usr/share/lxa`
+
+If that place has no `lxa.rom`, the ROM comes from the first of the others that has one, then from `$LXA_PREFIX` or `~/.lxa`, never from the current directory. `-r` and `rom_path` in `config.ini` go before all of them. All lxa of a user share one `~/.lxa`, where each start replaces the files that are older or of another size; for two versions side by side, `LXA_PREFIX` gives each a directory of its own.
 
 ### Over an older version
 
@@ -119,6 +129,8 @@ build/target/rom/lxa.rom    the ROM
 build/target/sys/           C, Libs, Devs, System, ...
 build/target/samples/       the test programs for the Amiga; they are not installed
 ```
+
+**With a debugger**: the program knows its source files by names like `src/lxa/vfs.c`, without the directory in front. gdb finds them when it is started in the source directory; from elsewhere tell it with `directory <source directory>` (in an IDE: map `src` to that directory). With `-DLXA_COVERAGE=ON` the names are complete.
 
 ## 4. Tests
 

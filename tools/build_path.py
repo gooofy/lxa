@@ -1,36 +1,49 @@
 #!/usr/bin/env python3
-"""Fail when a program for the Amiga has the path of the source directory in it (Phase 294).
+"""Fail when a file has a directory of the computer in it that lxa was built on.
 
-    tools/build_path.py <source directory> <file or directory>...
+    tools/build_path.py [--every-file] --path=<directory>... <file or directory>...
 
-Such a path (__FILE__) moves the code behind it, so the ROM's timing depended on where
-lxa was built: its tests passed in one directory and failed in another (ctest build_path_check).
+Two tests use it.  build_path_check (Phase 294) looks for the source directory in the ROM and
+the Amiga programs: such a path (__FILE__) moves the code behind it, so the ROM's timing
+depended on where lxa was built, and its tests passed in one directory and failed in another.
+cli_install (tests/cli/test_install.py) looks for the directories of the sources, of the build
+and of the user in every file of an installation, which others get.
+
+A path is looked for as it is written, as CMake uses it, and with symbolic links resolved.
 """
+import argparse
 import os
+import re
 import sys
 
 
-def files(paths):
+def files(paths, every):
     for path in paths:
         if os.path.isfile(path):
             yield path
         for folder, _, names in os.walk(path):
-            if "CMakeFiles" not in folder.split(os.sep):
+            if every or "CMakeFiles" not in folder.split(os.sep):
                 yield from (os.path.join(folder, n) for n in names
-                            if not n.endswith((".o", ".d", ".map", ".cmake")) and n != "Makefile")
+                            if every or not n.endswith((".o", ".d", ".map", ".cmake")) and n != "Makefile")
 
 
 def main(argv):
-    source = os.path.realpath(argv[0]).encode() + b"/"
-    seen, found = 0, []
-    for path in files(argv[1:]):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--every-file", action="store_true", help="also those that only a build directory has")
+    parser.add_argument("--path", action="append", required=True)
+    parser.add_argument("places", nargs="+")
+    args = parser.parse_args(argv)
+    paths = sorted({way(path) for path in args.path for way in (os.path.abspath, os.path.realpath)})
+    seen, found = 0, set()
+    for name in files(args.places, args.every_file):
         seen += 1
-        with open(path, "rb") as f:
-            if source in f.read():
-                found.append(path)
-    for path in found:
-        print("FAIL: %s contains the path %s" % (path, source.decode()))
-    print("%d files, %d with the path of the sources" % (seen, len(found)))
+        with open(name, "rb") as f:
+            data = f.read()
+        for path in paths:
+            if re.search(re.escape(os.fsencode(path)) + rb"(?![\w.-])", data):      # not /src/lxa in /src/lxa-old
+                found.add(name)
+                print("FAIL: %s contains the path %s" % (name, path))
+    print("%d files, %d with a path of the build" % (seen, len(found)))
     return 1 if found or not seen else 0
 
 

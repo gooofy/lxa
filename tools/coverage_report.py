@@ -69,7 +69,8 @@ def rom_objects(build):
             m = rx.match(line)
             if m and int(m.group(2), 16) > res.get(m.group(3), (0, 0))[0]:
                 res[m.group(3)] = (int(m.group(2), 16), int(m.group(1), 16))
-    return [(base, obj) for obj, (_, base) in res.items()]
+    # (the map has names relative to its own directory)
+    return [(base, os.path.normpath(os.path.join(os.path.dirname(mp), obj))) for obj, (_, base) in res.items()]
 
 
 def load_bitmap(path):

@@ -40,7 +40,7 @@ class RomSymbolizer:
                     continue
                 base = int(m.group(1), 16)
                 size = int(m.group(2), 16)
-                obj = m.group(3)
+                obj = os.path.join(os.path.dirname(self.map_path), m.group(3))     # relative to the map
                 if not os.path.exists(obj):
                     continue
                 out = subprocess.run([NM, obj], capture_output=True, text=True).stdout
