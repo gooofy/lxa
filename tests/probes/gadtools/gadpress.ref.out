@@ -1,0 +1,376 @@
+button, GADGHIMAGE
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 160 0 0 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 160 0 0 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+button, own images, GADGHIMAGE
+  before: 18 0 0 0 0 0 0
+  held: 6 24 0 0 0 0 0 selected
+  beside: 18 12 0 0 0 0 0
+  again: 6 24 0 0 0 0 0 selected
+    GADGETUP
+  released: 18 12 0 0 0 0 0
+  then: 18 12 0 0 0 0 0
+  released beside it: 18 12 0 0 0 0 0
+toggle, GADGHIMAGE
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 160 0 0 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 160 0 0 selected
+    GADGETUP
+  released: 0 0 40 40 160 0 0 selected
+  then: 0 0 40 40 160 0 0 selected
+  held: 0 0 40 40 0 0 0
+  beside: 0 0 40 40 160 0 0 selected
+  again: 0 0 40 40 0 0 0
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+toggle, own images, GADGHIMAGE
+  before: 18 0 0 0 0 0 0
+  held: 6 24 0 0 0 0 0 selected
+  beside: 18 12 0 0 0 0 0
+  again: 6 24 0 0 0 0 0 selected
+    GADGETUP
+  released: 6 24 0 0 0 0 0 selected
+  then: 6 24 0 0 0 0 0 selected
+  held: 18 12 0 0 0 0 0
+  beside: 6 24 0 0 0 0 0 selected
+  again: 18 12 0 0 0 0 0
+    GADGETUP
+  released: 18 12 0 0 0 0 0
+  then: 18 12 0 0 0 0 0
+  released beside it: 18 12 0 0 0 0 0
+disabled, GADGHIMAGE
+  before: 60 0 30 30 0 0 0
+  held: 60 0 30 30 0 0 0
+  beside: 60 0 30 30 0 0 0
+  again: 60 0 30 30 0 0 0
+  released: 60 0 30 30 0 0 0
+  then: 60 0 30 30 0 0 0
+  released beside it: 60 0 30 30 0 0 0
+disabled, own images, GADGHIMAGE
+  before: 74 0 0 0 0 0 0
+  held: 74 0 0 0 0 0 0
+  beside: 74 0 0 0 0 0 0
+  again: 74 0 0 0 0 0 0
+  released: 74 0 0 0 0 0 0
+  then: 74 0 0 0 0 0 0
+  released beside it: 74 0 0 0 0 0 0
+checkbox, own images, GADGHIMAGE
+  before: 18 0 0 0 0 0 0
+  held: 6 24 0 0 0 0 0 selected
+  beside: 18 12 0 0 0 0 0
+  again: 6 24 0 0 0 0 0 selected
+    GADGETUP 1
+  released: 6 24 0 0 0 0 0 selected
+  then: 6 24 0 0 0 0 0 selected
+  held: 18 12 0 0 0 0 0
+  beside: 6 24 0 0 0 0 0 selected
+  again: 18 12 0 0 0 0 0
+    GADGETUP 0
+  released: 18 12 0 0 0 0 0
+  then: 18 12 0 0 0 0 0
+  released beside it: 18 12 0 0 0 0 0
+cycle, GADGHIMAGE
+  before: 0 0 19 41 0 0 0
+  held: 0 0 41 19 180 0 0 selected
+  beside: 0 0 19 41 0 0 0
+  again: 0 0 41 19 180 0 0 selected
+    GADGETUP 1
+  released: 0 64 19 41 0 0 0
+  then: 0 64 19 41 0 0 0
+  held: 0 0 41 19 116 64 0 selected
+  beside: 0 64 19 41 0 0 0
+  again: 0 0 41 19 116 64 0 selected
+    GADGETUP 0
+  released: 0 0 19 41 0 0 0
+  then: 0 0 19 41 0 0 0
+  released beside it: 0 0 19 41 0 0 0
+button, GADGHCOMP
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 160 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 160 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+button, own images, GADGHCOMP
+  before: 18 0 0 0 0 0 0
+  held: 0 0 0 0 0 18 222 selected
+  beside: 18 0 0 0 0 0 0
+  again: 0 0 0 0 0 18 222 selected
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+toggle, GADGHCOMP
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 160 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 160 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 160 selected
+  then: 0 0 40 40 0 0 160 selected
+  held: 0 0 40 40 0 0 0
+  beside: 0 0 40 40 0 0 160 selected
+  again: 0 0 40 40 0 0 0
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+toggle, own images, GADGHCOMP
+  before: 18 0 0 0 0 0 0
+  held: 0 0 0 0 0 18 222 selected
+  beside: 18 0 0 0 0 0 0
+  again: 0 0 0 0 0 18 222 selected
+    GADGETUP
+  released: 0 0 0 0 0 18 222 selected
+  then: 0 0 0 0 0 18 222 selected
+  held: 18 0 0 0 0 0 0
+  beside: 0 0 0 0 0 18 222 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+disabled, GADGHCOMP
+  before: 60 0 30 30 0 0 0
+  held: 60 0 30 30 0 0 0
+  beside: 60 0 30 30 0 0 0
+  again: 60 0 30 30 0 0 0
+  released: 60 0 30 30 0 0 0
+  then: 60 0 30 30 0 0 0
+  released beside it: 60 0 30 30 0 0 0
+disabled, own images, GADGHCOMP
+  before: 74 0 0 0 0 0 0
+  held: 74 0 0 0 0 0 0
+  beside: 74 0 0 0 0 0 0
+  again: 74 0 0 0 0 0 0
+  released: 74 0 0 0 0 0 0
+  then: 74 0 0 0 0 0 0
+  released beside it: 74 0 0 0 0 0 0
+checkbox, own images, GADGHCOMP
+  before: 18 0 0 0 0 0 0
+  held: 0 0 0 0 0 18 268 selected
+  beside: 18 0 0 0 0 0 0
+  again: 0 0 0 0 0 18 268 selected
+    GADGETUP 1
+  released: 0 0 0 0 0 18 268 selected
+  then: 0 0 0 0 0 18 268 selected
+  held: 18 0 0 0 0 0 0
+  beside: 0 0 0 0 0 18 268 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP 0
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+cycle, GADGHCOMP
+  before: 0 0 19 41 0 0 0
+  held: 0 0 41 19 0 0 180 selected
+  beside: 0 0 19 41 0 0 0
+  again: 0 0 41 19 0 0 180 selected
+    GADGETUP 1
+  released: 0 64 19 41 0 0 0
+  then: 0 64 19 41 0 0 0
+  held: 0 0 41 19 64 0 116 selected
+  beside: 0 64 19 41 0 0 0
+  again: 0 0 41 19 64 0 116 selected
+    GADGETUP 0
+  released: 0 0 19 41 0 0 0
+  then: 0 0 19 41 0 0 0
+  released beside it: 0 0 19 41 0 0 0
+button, GADGHBOX
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 208 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 208 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+button, own images, GADGHBOX
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 208 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 208 selected
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+toggle, GADGHBOX
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 208 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 208 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 208 selected
+  then: 0 0 40 40 0 0 208 selected
+  held: 0 0 40 40 0 0 0
+  beside: 0 0 40 40 0 0 208 selected
+  again: 0 0 40 40 0 0 0
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+toggle, own images, GADGHBOX
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 208 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 208 selected
+    GADGETUP
+  released: 18 0 0 0 0 0 208 selected
+  then: 18 0 0 0 0 0 208 selected
+  held: 18 0 0 0 0 0 0
+  beside: 18 0 0 0 0 0 208 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+disabled, GADGHBOX
+  before: 60 0 30 30 0 0 0
+  held: 60 0 30 30 0 0 0
+  beside: 60 0 30 30 0 0 0
+  again: 60 0 30 30 0 0 0
+  released: 60 0 30 30 0 0 0
+  then: 60 0 30 30 0 0 0
+  released beside it: 60 0 30 30 0 0 0
+disabled, own images, GADGHBOX
+  before: 74 0 0 0 0 0 0
+  held: 74 0 0 0 0 0 0
+  beside: 74 0 0 0 0 0 0
+  again: 74 0 0 0 0 0 0
+  released: 74 0 0 0 0 0 0
+  then: 74 0 0 0 0 0 0
+  released beside it: 74 0 0 0 0 0 0
+checkbox, own images, GADGHBOX
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 224 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 224 selected
+    GADGETUP 1
+  released: 18 0 0 0 0 0 224 selected
+  then: 18 0 0 0 0 0 224 selected
+  held: 18 0 0 0 0 0 0
+  beside: 18 0 0 0 0 0 224 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP 0
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+cycle, GADGHBOX
+  before: 0 0 19 41 0 0 0
+  held: 0 0 19 41 0 0 144 selected
+  beside: 0 0 19 41 0 0 0
+  again: 0 0 19 41 0 0 144 selected
+    GADGETUP 1
+  released: 0 64 19 41 0 0 0
+  then: 0 64 19 41 0 0 0
+  held: 0 64 19 41 0 0 144 selected
+  beside: 0 64 19 41 0 0 0
+  again: 0 64 19 41 0 0 144 selected
+    GADGETUP 0
+  released: 0 0 19 41 0 0 0
+  then: 0 0 19 41 0 0 0
+  released beside it: 0 0 19 41 0 0 0
+button, GADGHNONE
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 0 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 0 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+button, own images, GADGHNONE
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 0 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 0 selected
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+toggle, GADGHNONE
+  before: 0 0 40 40 0 0 0
+  held: 0 0 40 40 0 0 0 selected
+  beside: 0 0 40 40 0 0 0
+  again: 0 0 40 40 0 0 0 selected
+    GADGETUP
+  released: 0 0 40 40 0 0 0 selected
+  then: 0 0 40 40 0 0 0 selected
+  held: 0 0 40 40 0 0 0
+  beside: 0 0 40 40 0 0 0 selected
+  again: 0 0 40 40 0 0 0
+    GADGETUP
+  released: 0 0 40 40 0 0 0
+  then: 0 0 40 40 0 0 0
+  released beside it: 0 0 40 40 0 0 0
+toggle, own images, GADGHNONE
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 0 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 0 selected
+    GADGETUP
+  released: 18 0 0 0 0 0 0 selected
+  then: 18 0 0 0 0 0 0 selected
+  held: 18 0 0 0 0 0 0
+  beside: 18 0 0 0 0 0 0 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+disabled, GADGHNONE
+  before: 60 0 30 30 0 0 0
+  held: 60 0 30 30 0 0 0
+  beside: 60 0 30 30 0 0 0
+  again: 60 0 30 30 0 0 0
+  released: 60 0 30 30 0 0 0
+  then: 60 0 30 30 0 0 0
+  released beside it: 60 0 30 30 0 0 0
+disabled, own images, GADGHNONE
+  before: 74 0 0 0 0 0 0
+  held: 74 0 0 0 0 0 0
+  beside: 74 0 0 0 0 0 0
+  again: 74 0 0 0 0 0 0
+  released: 74 0 0 0 0 0 0
+  then: 74 0 0 0 0 0 0
+  released beside it: 74 0 0 0 0 0 0
+checkbox, own images, GADGHNONE
+  before: 18 0 0 0 0 0 0
+  held: 18 0 0 0 0 0 0 selected
+  beside: 18 0 0 0 0 0 0
+  again: 18 0 0 0 0 0 0 selected
+    GADGETUP 1
+  released: 18 0 0 0 0 0 0 selected
+  then: 18 0 0 0 0 0 0 selected
+  held: 18 0 0 0 0 0 0
+  beside: 18 0 0 0 0 0 0 selected
+  again: 18 0 0 0 0 0 0
+    GADGETUP 0
+  released: 18 0 0 0 0 0 0
+  then: 18 0 0 0 0 0 0
+  released beside it: 18 0 0 0 0 0 0
+cycle, GADGHNONE
+  before: 0 0 19 41 0 0 0
+  held: 0 0 19 41 0 0 0 selected
+  beside: 0 0 19 41 0 0 0
+  again: 0 0 19 41 0 0 0 selected
+    GADGETUP 1
+  released: 0 64 19 41 0 0 0
+  then: 0 64 19 41 0 0 0
+  held: 0 64 19 41 0 0 0 selected
+  beside: 0 64 19 41 0 0 0
+  again: 0 64 19 41 0 0 0 selected
+    GADGETUP 0
+  released: 0 0 19 41 0 0 0
+  then: 0 0 19 41 0 0 0
+  released beside it: 0 0 19 41 0 0 0

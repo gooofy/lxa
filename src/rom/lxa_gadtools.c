@@ -357,14 +357,16 @@ static WORD gt_font_ysize(struct TextFont *font);
 
 /* TRUE for the gadgets GadTools draws and handles itself (Intuition asks).  What
  * a program made of a GENERIC_KIND one is a gadget like any other (AmigaOS 3.1,
- * probe gadtools/generic) */
+ * probe gadtools/generic), and so is one that is drawn from its images, with every kind
+ * of highlighting (gt_draw_image(); probe gadtools/gadpress) */
 BOOL _gadtools_IsGadTools(register struct Gadget *gad __asm("a0"))
 {
     struct GTGad *g = gt_gad(gad);
 
     if (!g)     /* the palette (a BOOPSI gadget) */
         return gt_get_data(gad) != NULL;
-    return g->role != GT_ROLE_CONTEXT && g->data && g->data->kind != GT_KIND_GENERIC;
+    return g->role != GT_ROLE_CONTEXT && g->data && g->data->kind != GT_KIND_GENERIC &&
+           g->data->kind != GT_KIND_BUTTON && g->data->kind != GT_KIND_CHECKBOX && g->data->kind != GT_KIND_CYCLE;
 }
 
 /*
@@ -1631,12 +1633,6 @@ static void gt_label(struct gt_build *b, struct Gadget *gad, ULONG defplace, WOR
 
 static struct Gadget *gt_palette_new(struct gt_build *b, WORD l, WORD t, WORD w, WORD h);
 
-/* CreateGadgetA - Create a GadTools gadget
- * kind: gadget kind (BUTTON_KIND, STRING_KIND, etc.)
- * gad: previous gadget in list (or context gadget)
- * ng: NewGadget structure
- * taglist: additional tags
- */
 /* the pens of TEXT_KIND and NUMBER_KIND, which has the same tags; is one given? */
 static BOOL gt_text_pens(struct GTGadgetData *data, struct TagItem *taglist)
 {
@@ -1652,6 +1648,12 @@ static BOOL gt_text_pens(struct GTGadgetData *data, struct TagItem *taglist)
     return front || back;
 }
 
+/* CreateGadgetA - Create a GadTools gadget
+ * kind: gadget kind (BUTTON_KIND, STRING_KIND, etc.)
+ * gad: previous gadget in list (or context gadget)
+ * ng: NewGadget structure
+ * taglist: additional tags
+ */
 struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadToolsBase __asm("a6"),
                                           register ULONG kind __asm("d0"),
                                           register struct Gadget *gad __asm("a0"),
@@ -2744,9 +2746,6 @@ BOOL _gadtools_RenderGadget(register struct Window *win __asm("a0"),
     UBYTE part;
 
     if (!data || !rp || !data->main)
-        return FALSE;
-    /* gt_draw_image() */
-    if (data->kind == GT_KIND_BUTTON || data->kind == GT_KIND_CHECKBOX || data->kind == GT_KIND_CYCLE)
         return FALSE;
     /* what else of a listview changes is drawn by its program (gt_translate_imsg()) */
     if (!pass && data->kind == GT_KIND_LISTVIEW && gad == data->main)

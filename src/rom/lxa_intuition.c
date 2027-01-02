@@ -6339,16 +6339,9 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         _boolean_track(activeWin, req, gad, inside);
                     if (_gadtools_IsCheckbox(gad))
                     {
+                        /* it is a toggle: selected when it is checked */
                         if (inside)
-                        {
-                            _gadtools_SetCheckboxState(gad,
-                                                       _gadtools_GetCheckboxState(gad) ? FALSE : TRUE);
-                        }
-                        /* a checked GadTools checkbox stays GFLG_SELECTED (AmigaOS 3.1) */
-                        if (_gadtools_GetCheckboxState(gad))
-                            gad->Flags |= GFLG_SELECTED;
-                        else
-                            gad->Flags &= ~GFLG_SELECTED;
+                            _gadtools_SetCheckboxState(gad, (gad->Flags & GFLG_SELECTED) != 0);
                     }
                     else if (_gadtools_IsCycle(gad))
                     {
@@ -6357,7 +6350,11 @@ static VOID _intuition_do_mouse_button(struct IntuitionBase *IntuitionBase,
                         if (inside)
                             active = _gadtools_AdvanceCycleState(gad);
 
-                        gad->Flags &= ~GFLG_SELECTED;
+                        /* it gets the new label, with every kind of highlighting
+                         * (AmigaOS 3.1, probe gadtools/gadpress) */
+                        _boolean_select(activeWin, req, gad, FALSE);
+                        if (inside && (gad->Flags & GFLG_GADGHIGHBITS) != GFLG_GADGHIMAGE)
+                            _render_gadget(activeWin, req, gad);
 
                         if (inside && (gad->Activation & GACT_RELVERIFY))
                         {
