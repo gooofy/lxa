@@ -569,8 +569,9 @@ static BPTR __g_lxa_input_BeginIO(register struct Library *dev __asm("a6"),
             }
 
             Disable();
-            if (!input_handler_is_linked(inputbase, handler))
-                emucall2(EMU_CALL_WAKER, (ULONG)handler, 1);
+            /* One that is in the list already would make it a loop, and 3.1 stands
+             * still then.  lxa leaves it out and says so in its log. */
+            emucall2(EMU_CALL_WAKER, (ULONG)handler, input_handler_is_linked(inputbase, handler) ? 2 : 1);
             _input_device_add_handler(handler);
             Enable();
             break;

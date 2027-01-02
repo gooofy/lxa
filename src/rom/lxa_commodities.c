@@ -962,6 +962,9 @@ static void cx_input_command(struct CommoditiesBase *cb, UWORD command, APTR dat
     SetSignal(0, SIGF_SINGLE);
 }
 
+/* Called once, by Init: a handler that is in input.device's list already makes the
+ * list a loop when it is added again, and on AmigaOS 3.1 the machine stands still at
+ * the next event (probe commodities/onehandler).  Expunge removes it. */
 static BOOL cx_install_handler(struct CommoditiesBase *cb)
 {
     if (OpenDevice((CONST_STRPTR)"input.device", 0, (struct IORequest *)&cb->cx_Input, 0))
@@ -1038,7 +1041,6 @@ static CxObj *cx_broker(struct CommoditiesBase *cb, struct NewBroker *nb, LONG *
         return NULL;
     }
 
-    cx_install_handler(cb);
     cx_strncpy(name, nb->nb_Name, CBD_NAMELEN);
 
     Forbid();

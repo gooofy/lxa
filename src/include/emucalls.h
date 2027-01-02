@@ -415,7 +415,8 @@
  * the user when it is not lxa's own */
 #define EMU_CALL_DEVICE_FILE         5215
 /* d1=interrupt of a CIA timer or input handler, d2=1: this task has added it,
- * 0: it is gone; as for EMU_CALL_INT_SERVER */
+ * 0: it is gone; as for EMU_CALL_INT_SERVER.  2: an input handler that was added
+ * while it was in the list: for the log only */
 #define EMU_CALL_WAKER               5216
 /* the mouse pointers: lxa_pointer.h */
 #define EMU_CALL_INT_POINTER         5217

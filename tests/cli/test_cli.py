@@ -122,6 +122,18 @@ class CliTest(unittest.TestCase):
         self.assertIn(b"_dos_open", self.read("my.log"))
         self.fails(0, b"my.log", "C:Execute", "NIL:", LXA_LOG=os.path.join(self.dir, "no", "my.log"))
 
+    def test_an_input_handler_that_is_added_twice_is_in_the_log(self):
+        """AmigaOS 3.1 stands still then; lxa goes on and says so, once for each time."""
+        self.tool()
+        log = os.path.join(self.dir, "my.log")
+        self.check((0, b"alive\n", b""), "clitool", "twice", LXA_LOG=log)
+        told = [l for l in self.read("my.log").split(b"\n") if b"is added twice" in l]
+        self.assertEqual(len(told), 1, told)
+        self.assertIn(b"clitool twice", told[0])
+        other = os.path.join(self.dir, "other.log")     # lxa's own handlers are added once
+        self.check((0, b"one line\n", b""), "C:Type", "hello.txt", LXA_LOG=other)
+        self.assertNotIn(b"is added twice", self.read("other.log"))
+
     def test_details_on_request_go_to_stderr(self):
         rc, out, err = self.run_lxa("-v", "C:Type", "hello.txt")
         self.assertEqual((rc, out), (0, b"one line\n"))

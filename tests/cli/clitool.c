@@ -1135,6 +1135,26 @@ int main(int argc, char **argv)
         for (;;)
             ;
     }
+    if (!strcmp(deed, "twice"))                 /* adds its input handler twice */
+    {
+        struct IOStdReq *io = (struct IOStdReq *)CreateIORequest(CreateMsgPort(), sizeof(*io));
+        LONG i;
+
+        if (!io || OpenDevice((STRPTR)"input.device", 0, (struct IORequest *)io, 0))
+            return 20;
+        s_server.is_Node.ln_Name = (char *)"clitool twice";
+        s_server.is_Code = (VOID (*)())input_handler;
+        for (i = 0; i < 3; i++)
+        {
+            io->io_Command = i < 2 ? IND_ADDHANDLER : IND_REMHANDLER;
+            io->io_Data = &s_server;
+            DoIO((struct IORequest *)io);
+            Delay(10);
+        }
+        CloseDevice((struct IORequest *)io);
+        say("alive\n");
+        return 0;
+    }
     say("clitool: which deed?\n");
     return 20;
 }

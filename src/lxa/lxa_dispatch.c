@@ -517,7 +517,19 @@ int op_illg(int level)
             break;
 
         case EMU_CALL_WAKER:
-            lxa_cli_waker(m68k_get_reg(NULL, M68K_REG_D1), m68k_get_reg(NULL, M68K_REG_D2) != 0);
+        {
+            uint32_t interrupt = m68k_get_reg(NULL, M68K_REG_D1);
+
+            if (m68k_get_reg(NULL, M68K_REG_D2) == 2)
+            {
+                uint32_t name = m68k_read_memory_32(interrupt + 10);
+
+                LPRINTF(LOG_WARNING, "lxa: the input handler '%s' is added twice; AmigaOS 3.1 would stand still now\n",
+                        name ? _mgetstr(name) : "");
+            }
+            else
+                lxa_cli_waker(interrupt, m68k_get_reg(NULL, M68K_REG_D2) != 0);
+        }
             break;
 
         case EMU_CALL_INT_POINTER:
