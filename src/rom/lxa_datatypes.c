@@ -170,7 +170,8 @@ struct DTObj
     struct Library       *o_ClassLib;       /* open while the object exists */
 
     /* DoAsyncLayout() */
-    struct Process       *o_LayoutProc;
+    struct Process       *o_LayoutProc;     /* until it ends */
+    struct Process       *o_ShownProc;      /* DTA_LayoutProc: until the layout is done */
     struct Task          *o_Waiter;
     BOOL                  o_Again;          /* another layout is asked for */
     struct gpLayout       o_Layout;
@@ -232,13 +233,11 @@ static void set_attrs(struct DTObj *d, struct TagItem *tags)
     {
         switch (ti->ti_Tag)
         {
-            case DTA_TopVert:       si->si_OTopVert  = si->si_TopVert;
-                                    si->si_TopVert   = ti->ti_Data; break;
+            case DTA_TopVert:       si->si_TopVert   = ti->ti_Data; break;
             case DTA_VisibleVert:   si->si_VisVert   = ti->ti_Data; break;
             case DTA_TotalVert:     si->si_TotVert   = ti->ti_Data; break;
             case DTA_VertUnit:      si->si_VertUnit  = ti->ti_Data; break;
-            case DTA_TopHoriz:      si->si_OTopHoriz = si->si_TopHoriz;
-                                    si->si_TopHoriz  = ti->ti_Data; break;
+            case DTA_TopHoriz:      si->si_TopHoriz  = ti->ti_Data; break;
             case DTA_VisibleHoriz:  si->si_VisHoriz  = ti->ti_Data; break;
             case DTA_TotalHoriz:    si->si_TotHoriz  = ti->ti_Data; break;
             case DTA_HorizUnit:     si->si_HorizUnit = ti->ti_Data; break;
@@ -293,6 +292,7 @@ static BOOL get_attr(struct DTObj *d, struct opGet *msg)
         case DTA_TotalPHoriz:   v = d->o_TotalPHoriz; break;
         case DTA_NominalVert:   v = d->o_NominalVert; break;
         case DTA_NominalHoriz:  v = d->o_NominalHoriz; break;
+        case DTA_LayoutProc:    v = (ULONG)d->o_ShownProc; break;
         default:
             if ((i = string_index(msg->opg_AttrID)) < 0)
                 return FALSE;
@@ -395,6 +395,9 @@ static Object *dt_new(Class *cl, Object *o, struct opSet *msg)
     memset(d, 0, sizeof(*d));
     InitSemaphore(&d->o_SI.si_Lock);
     d->o_SI.si_VertUnit = d->o_SI.si_HorizUnit = 1;
+    /* what is drawn: nothing yet.  GM_RENDER of the class sets it; MultiView
+     * draws only when it differs from the top (probe datatypes/sync) */
+    d->o_SI.si_OTopVert = d->o_SI.si_OTopHoriz = -1;
     ((struct Gadget *)o)->SpecialInfo = &d->o_SI;
     d->o_SourceType = GetTagData(DTA_SourceType, DTST_FILE, tags);
     d->o_DataType = (struct DataType *)GetTagData(DTA_DataType, 0, tags);
@@ -942,7 +945,45 @@ void _datatypes_RefreshDTObjectA ( register struct Library *DataTypesBase __asm(
  * -84: DoAsyncLayout: DTM_ASYNCLAYOUT on a process of its own, so that
  * Intuition, which sends GM_LAYOUT, does not wait for it.  A layout that
  * runs is told to end (SIGBREAKF_CTRL_C), and the new one follows.
+ *
+ * What the object's target is told, by whom and in which state of the object,
+ * is 3.1's (probe datatypes/sync): MultiView draws at once when DTA_Sync comes,
+ * but not as long as DTSIF_LAYOUT is set.
  *---------------------------------------------------------------------------*/
+static void layout_notify(Object *o, struct GadgetInfo *gi, struct TagItem *tags, BOOL in_method)
+{
+    struct opUpdate msg;
+
+    msg.MethodID = OM_NOTIFY;
+    msg.opu_AttrList = tags;
+    msg.opu_GInfo = gi;
+    msg.opu_Flags = 0;
+    /* the process needs the window to be in use; who sends GM_LAYOUT has seen to that */
+    if (!in_method && gi && gi->gi_Window)
+        DoGadgetMethodA((struct Gadget *)o, gi->gi_Window, gi->gi_Requester, (Msg)&msg);
+    else
+        do_method(o, (Msg)&msg);
+}
+
+/* the layout is done: the object can be drawn */
+static void layout_done(struct DTObj *d, Object *o, struct GadgetInfo *gi)
+{
+    struct DTSpecialInfo *si = &d->o_SI;
+    struct TagItem t[] = { { GA_ID, 0 }, { DTA_Data, 0 }, { DTA_TopVert, 0 }, { DTA_VisibleVert, 0 },
+        { DTA_TotalVert, 0 }, { DTA_TopHoriz, 0 }, { DTA_VisibleHoriz, 0 }, { DTA_TotalHoriz, 0 },
+        { DTA_Sync, TRUE }, { DTA_Busy, FALSE }, { TAG_DONE, 0 } };
+
+    t[0].ti_Data = ((struct Gadget *)o)->GadgetID;
+    t[1].ti_Data = (ULONG)o;
+    t[2].ti_Data = si->si_TopVert;
+    t[3].ti_Data = si->si_VisVert;
+    t[4].ti_Data = si->si_TotVert;
+    t[5].ti_Data = si->si_TopHoriz;
+    t[6].ti_Data = si->si_VisHoriz;
+    t[7].ti_Data = si->si_TotHoriz;
+    layout_notify(o, gi, t, FALSE);
+}
+
 static void layout_process(void)
 {
     struct Process *me = (struct Process *)FindTask(NULL);
@@ -957,6 +998,7 @@ static void layout_process(void)
     {
         struct GadgetInfo gi;
         struct gpLayout gpl;
+        BOOL done;
 
         Forbid();
         if (!d->o_Again)
@@ -964,6 +1006,9 @@ static void layout_process(void)
         d->o_Again = FALSE;
         gi = d->o_GInfo;
         gpl = d->o_Layout;
+        d->o_Layout.gpl_Initial = FALSE;
+        d->o_ShownProc = me;
+        d->o_SI.si_Flags &= ~DTSIF_LAYOUT;
         SetSignal(0, SIGBREAKF_CTRL_C);
         Permit();
 
@@ -972,19 +1017,24 @@ static void layout_process(void)
         if (gpl.gpl_GInfo)
             gpl.gpl_GInfo = &gi;
         ObtainSemaphore(&d->o_SI.si_Lock);
-        d->o_SI.si_Flags |= DTSIF_LAYOUT;
         do_method(o, (Msg)&gpl);
-        d->o_SI.si_Flags &= ~DTSIF_LAYOUT;
         ReleaseSemaphore(&d->o_SI.si_Lock);
+
+        Forbid();
+        if ((done = !d->o_Again && !d->o_Waiter))
+            d->o_ShownProc = NULL;
+        Permit();
+        if (done)
+            layout_done(d, o, gpl.gpl_GInfo);
         if (gi.gi_DrInfo)
             FreeScreenDrawInfo(gi.gi_Screen, gi.gi_DrInfo);
     }
     /* Still forbidden: whoever waits may free the object and unload this
      * code, but runs only after this process is gone. */
     waiter = d->o_Waiter;
-    d->o_LayoutProc = NULL;
+    d->o_LayoutProc = d->o_ShownProc = NULL;
     d->o_Waiter = NULL;
-    d->o_SI.si_Flags &= ~DTSIF_LAYOUTPROC;
+    d->o_SI.si_Flags &= ~(DTSIF_LAYOUT | DTSIF_LAYOUTPROC);
     if (waiter)
         Signal(waiter, SIGF_SINGLE);
 }
@@ -999,28 +1049,40 @@ ULONG _datatypes_DoAsyncLayout ( register struct Library *DataTypesBase __asm("a
         { NP_Input, 0 }, { NP_Output, 0 }, { NP_CloseInput, FALSE }, { NP_CloseOutput, FALSE },
         { NP_CurrentDir, 0 }, { NP_HomeDir, 0 }, { NP_Priority, 0 }, { NP_StackSize, 8192 },
         { NP_CopyVars, FALSE }, { TAG_DONE, 0 } };
+    struct TagItem nothing[] = { { DTA_Data, 0 }, { TAG_DONE, 0 } };
     struct Process *proc;
-    ULONG ok = TRUE;
+    ULONG initial, ok = TRUE;
 
     if (!d || !msg)
         return 0;
     Forbid();
+    initial = d->o_Again && d->o_Layout.gpl_Initial;    /* of one that has not begun */
     d->o_Layout = *msg;
+    d->o_Layout.gpl_Initial |= initial;
     if (msg->gpl_GInfo)
         d->o_GInfo = *msg->gpl_GInfo;
     else
         memset(&d->o_GInfo, 0, sizeof(d->o_GInfo));
     d->o_Again = TRUE;
+    d->o_SI.si_Flags |= DTSIF_LAYOUT | DTSIF_LAYOUTPROC;
+    if (!d->o_LayoutProc)
+    {
+        Permit();
+        layout_notify(object, msg->gpl_GInfo, nothing, TRUE);
+        Forbid();
+    }
     if (d->o_LayoutProc)
         Signal(&d->o_LayoutProc->pr_Task, SIGBREAKF_CTRL_C);
     else if ((proc = CreateNewProc(tags)))
     {
         proc->pr_Task.tc_UserData = object;
-        d->o_LayoutProc = proc;
-        d->o_SI.si_Flags |= DTSIF_LAYOUTPROC;
+        d->o_LayoutProc = d->o_ShownProc = proc;
     }
     else
+    {
         ok = d->o_Again = FALSE;
+        d->o_SI.si_Flags &= ~(DTSIF_LAYOUT | DTSIF_LAYOUTPROC);
+    }
     Permit();
     return ok;
 }

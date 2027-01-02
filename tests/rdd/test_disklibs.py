@@ -15,10 +15,12 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from rdd import backend_ref, suite_ref  # noqa: E402
 from rdd.pylxa import Lxa  # noqa: E402
+from rdd.scenario import refsys_dir  # noqa: E402
 
 LIBS = os.path.join(BUILD, "target", "sys", "Libs")
 DEVS = os.path.join(BUILD, "target", "sys", "Devs")
 OUTSIDE = "Tests/Exec/Outside"
+WB31 = os.path.join(refsys_dir(), "SYS-aga")
 
 HOST_CALL = b"\x4a\xfb"
 # What emucall5() in disklib_support.c has around its host call: bne.s to it when the library
@@ -44,7 +46,7 @@ PROBES = [["asl/fralloc", "asl/smalloc", "iffparse/clip", "iffparse/handlers", "
           ["commodities/broker", "commodities/flushevents", "commodities/listchg", "commodities/objects",
            "commodities/onehandler", "commodities/reserved", "commodities/routing", "commodities/stream"],
           # first exec/disklibs: diskfont stays in memory while anybody has one of its fonts open
-          ["exec/disklibs", "datatypes/odd", "datatypes/window", "diskfont/curdir", "diskfont/drawers"]]
+          ["exec/disklibs", "datatypes/odd", "datatypes/sync", "datatypes/window", "diskfont/curdir", "diskfont/drawers"]]
 
 
 def built(name):
@@ -98,6 +100,33 @@ class OnLxa(unittest.TestCase):
             lxa.wait_program_exit(10000)
             self.assertEqual((lxa.exit_code(), lxa.output()), (125, "iffparse.library "))
 
+MAY_STAY = ("/commodities/flushevents", "/exec/disklibs")
+
+
+def ilbm(path):
+    """a picture of 160 x 100 in one colour, 0 in its palette is black, 1 white"""
+    def chunk(name, data):
+        return name + len(data).to_bytes(4, "big") + data + b"\0" * (len(data) & 1)
+    size = (160).to_bytes(2, "big") + (100).to_bytes(2, "big")
+    form = b"ILBM" + chunk(b"BMHD", size + bytes(4) + bytes([1, 0, 0, 0, 0, 0, 1, 1]) + size)
+    form += chunk(b"CMAP", bytes([0, 0, 0, 255, 255, 255])) + chunk(b"BODY", b"\0" * (20 * 100))
+    with open(path, "wb") as f:
+        f.write(chunk(b"FORM", form))
+
+
+@unittest.skipUnless(os.path.exists(os.path.join(WB31, "Utilities", "MultiView")), "no Workbench 3.1")
+class MultiView(unittest.TestCase):
+    """3.1's MultiView with lxa's datatypes: it stayed empty and was called "Loading..." """
+
+    def test_it_shows_a_picture(self):
+        with tempfile.TemporaryDirectory(prefix="lxa-disklibs-") as home, Lxa(home=home) as lxa:
+            ilbm(os.path.join(home, "black.iff"))
+            lxa.assign("WB31", WB31)
+            lxa.assign("PIC", home)
+            lxa.run("WB31:Utilities/MultiView", "PIC:black.iff")
+            self.assertGreaterEqual(lxa.wait_window_title("PIC:black.iff"), 0, "its title")
+            self.assertTrue(lxa.wait_pixel(60, 60, 1), "the picture is black, which is pen 1")
+
 
 class OnTheReference(unittest.TestCase):
     maxDiff = None
@@ -124,7 +153,13 @@ class OnTheReference(unittest.TestCase):
 
     def check_probes(self, names, before=()):
         programs = [self.programs["Tests/Probes/" + n] for n in names]
-        results = self.run_there([*before, *programs])
+        # About 1.5 % of the time a handler of 3.1's input.device waits for something.  lxa's
+        # commodities.library stays in memory when it is asked to go just then, until it is asked
+        # again (cx_input_works()), and these two probes print that.  So they get some more tries.
+        for _ in range(4):
+            results = self.run_there([*before, *programs])
+            if all(self.as_expected(p, results) for p in programs if p["name"].endswith(MAY_STAY)):
+                break
         for p in programs:
             with self.subTest(p["name"]):
                 r = results.get(p["name"], {"status": "not run", "stdout": ""})
@@ -132,6 +167,12 @@ class OnTheReference(unittest.TestCase):
                     expected = suite_ref.normalise(f.read(), p.get("probe"))
                 self.assertEqual(r["status"], "exit", r.get("error"))
                 self.assertEqual(suite_ref.normalise(r["stdout"], p.get("probe")), expected)
+
+    @staticmethod
+    def as_expected(p, results):
+        with open(p["expected"], encoding="latin-1") as f:
+            expected = suite_ref.normalise(f.read(), p.get("probe"))
+        return suite_ref.normalise(results.get(p["name"], {"stdout": ""})["stdout"], p.get("probe")) == expected
 
     def test_those_that_need_lxa_refuse_and_the_others_open(self):
         # a machine for each: an illegal instruction ends it

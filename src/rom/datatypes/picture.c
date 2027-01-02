@@ -242,16 +242,12 @@ static ULONG picture_layout(Class *cl, Object *o, struct gpLayout *msg)
     struct GadgetInfo *gi = msg->gpl_GInfo;
     struct Screen *scr = gi && gi->gi_Screen ? gi->gi_Screen : p->p_Screen;
     struct IBox *domain = (struct IBox *)picture_attr(o, DTA_Domain);
-    BOOL tell = msg->MethodID == DTM_ASYNCLAYOUT;
+    struct DTSpecialInfo *si = (struct DTSpecialInfo *)((struct Gadget *)o)->SpecialInfo;
+    BOOL tell = gi && gi->gi_Window && msg->gpl_Initial;
     ULONG nomv = picture_attr(o, DTA_NominalVert), nomh = picture_attr(o, DTA_NominalHoriz);
     ULONG id = ((struct Gadget *)o)->GadgetID;
 
-    if (tell)
-    {
-        struct TagItem t[] = { { DTA_Data, 0 }, { TAG_DONE, 0 } };
-
-        notify(cl, o, gi, t);
-    }
+    ObtainSemaphore(&si->si_Lock);
     /* pens belong to the screen of the last layout */
     if (p->p_ColorMap && (!p->p_Remap || !scr || scr->ViewPort.ColorMap != p->p_ColorMap))
         free_dest(p);
@@ -274,25 +270,14 @@ static ULONG picture_layout(Class *cl, Object *o, struct gpLayout *msg)
     {
         struct TagItem t[] = { { GA_ID, 0 }, { DTA_NominalVert, 0 }, { DTA_NominalHoriz, 0 },
             { DTA_ErrorLevel, 0 }, { DTA_ErrorNumber, 0 }, { DTA_Title, 0 }, { TAG_DONE, 0 } };
-        struct TagItem u[] = { { GA_ID, 0 }, { DTA_Data, 0 }, { DTA_TopVert, 0 }, { DTA_VisibleVert, 0 },
-            { DTA_TotalVert, 0 }, { DTA_TopHoriz, 0 }, { DTA_VisibleHoriz, 0 }, { DTA_TotalHoriz, 0 },
-            { DTA_Sync, TRUE }, { DTA_Busy, FALSE }, { TAG_DONE, 0 } };
 
         t[0].ti_Data = id;
         t[1].ti_Data = nomv;
         t[2].ti_Data = nomh;
         t[5].ti_Data = picture_attr(o, DTA_ObjName);
         notify(cl, o, gi, t);
-        u[0].ti_Data = id;
-        u[1].ti_Data = (ULONG)shown(p);
-        u[2].ti_Data = picture_attr(o, DTA_TopVert);
-        u[3].ti_Data = domain->Height;
-        u[4].ti_Data = nomv;
-        u[5].ti_Data = picture_attr(o, DTA_TopHoriz);
-        u[6].ti_Data = domain->Width;
-        u[7].ti_Data = nomh;
-        notify(cl, o, gi, u);
     }
+    ReleaseSemaphore(&si->si_Lock);
     return 2;
 }
 
@@ -319,6 +304,8 @@ static ULONG picture_render(Object *o, struct Picture *p, struct gpRender *msg)
             h = box.Height;
         if (w > 0 && h > 0)
             BltBitMapRastPort(bm, left, top, msg->gpr_RPort, box.Left, box.Top, w, h, 0xc0);
+        si->si_OTopVert = si->si_TopVert;
+        si->si_OTopHoriz = si->si_TopHoriz;
     }
     ReleaseSemaphore(&si->si_Lock);
     return 1;
@@ -542,16 +529,23 @@ static BOOL get_attr(struct Picture *p, struct opGet *msg)
     return TRUE;
 }
 
-/* OM_SET and OM_UPDATE: draw again when the picture was scrolled */
+/* OM_SET and OM_UPDATE: draw when the picture was scrolled, and whenever one of the
+ * sizes is set, also to what it is (3.1, probe datatypes/sync).  MultiView's picture
+ * comes that way: its model gives the object the notification of the layout back. */
 static ULONG picture_set(Class *cl, Object *o, struct opSet *msg)
 {
     struct DTSpecialInfo *si = (struct DTSpecialInfo *)((struct Gadget *)o)->SpecialInfo;
+    static const Tag sizes[] = { DTA_VisibleVert, DTA_TotalVert, DTA_VisibleHoriz, DTA_TotalHoriz, TAG_DONE };
     LONG vert = si->si_TopVert, horiz = si->si_TopHoriz;
+    struct TagItem *ti, *state = msg->ops_AttrList;
+    BOOL draw = FALSE;
     ULONG result;
 
+    while (!draw && (ti = NextTagItem(&state)))
+        draw = TagInArray(ti->ti_Tag, (Tag *)sizes);
     set_attrs(INST_DATA(cl, o), msg->ops_AttrList);
     result = CL_DoSuperMethodA(cl, o, (Msg)msg);
-    if (msg->ops_GInfo && msg->ops_GInfo->gi_Window && (vert != si->si_TopVert || horiz != si->si_TopHoriz))
+    if (msg->ops_GInfo && msg->ops_GInfo->gi_Window && (draw || vert != si->si_TopVert || horiz != si->si_TopHoriz))
         classlib_Render(o, msg->ops_GInfo, GREDRAW_UPDATE);
     return result;
 }
@@ -595,16 +589,18 @@ ULONG classlib_Dispatcher(register Class *cl __asm("a0"), register Object *o __a
             break;
 
         case GM_LAYOUT:
+        case DTM_PROCLAYOUT:
         {
             struct gpLayout *gpl = (struct gpLayout *)msg;
             struct TagItem t[] = { { GA_ID, 0 }, { DTA_Busy, TRUE }, { TAG_DONE, 0 } };
 
             t[0].ti_Data = ((struct Gadget *)o)->GadgetID;
             notify(cl, o, gpl->gpl_GInfo, t);
-            return DoAsyncLayout(o, gpl);
+            if (msg->MethodID == DTM_PROCLAYOUT)
+                return picture_layout(cl, o, gpl);
+            return DoAsyncLayout(o, gpl) ? 2 : 0;
         }
 
-        case DTM_PROCLAYOUT:
         case DTM_ASYNCLAYOUT:
             return picture_layout(cl, o, (struct gpLayout *)msg);
 
