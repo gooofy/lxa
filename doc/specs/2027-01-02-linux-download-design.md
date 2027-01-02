@@ -1,5 +1,5 @@
 # A Linux download in one file (Phase 293): design
-Status: draft, waits for the user's approval. Plan: to follow in `doc/plans`.
+Status: parked by the user, 2027-01-02: first the question for whom lxa is, and what those people need.
 
 ## Why
 Who wants to try lxa today needs an Amiga cross-compiler and an hour. With one file to download and start, people can try it, and only then does it
