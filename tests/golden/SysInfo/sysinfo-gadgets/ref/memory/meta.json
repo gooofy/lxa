@@ -10,12 +10,12 @@
  "hide": [
   {
    "size": [
-    115,
+    116,
     40
    ],
    "why": "the free memory, which varies between runs of 3.1",
    "xy": [
-    275,
+    274,
     95
    ]
   }
