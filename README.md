@@ -1,9 +1,14 @@
 # lxa
-**Linux Amiga Emulation Layer**
+**Your Amiga programs, on the computer you already have.**
 
-lxa runs AmigaOS executables natively on Linux, similar to how WINE runs Windows programs. It combines a 68000 CPU emulator with AmigaOS library implementations, bridging system calls to Linux I/O and filesystem operations.
+lxa runs AmigaOS programs on Linux, as WINE runs Windows programs. You need no Kickstart ROM, no Workbench disks and no virtual machine: `lxa MyProgram` starts it in seconds, and its files are in normal directories.
 
-The long-term goal is for lxa to become a **viable development platform for Amiga software on Linux** — enabling Amiga developers to write, test, and run productivity applications and IDEs directly on commodity hardware (Linux PC, Raspberry Pi) without needing real Amiga hardware. RTG (Retargetable Graphics) via Picasso96 is the primary display strategy, targeting full true-color screens at arbitrary resolutions.
+- **It works today.** AmiBlitz 3, Directory Opus 5, Vim, DICE C, ProTracker and others run: [see the list, with pictures](doc/apps.md).
+- **It is tested against the original.** Hundreds of automatic tests compare lxa with a real AmigaOS 3.1.
+- **It is made for developers.** Compile, run and test Amiga programs from a Makefile, with real exit codes.
+- **It is not for games** that drive the hardware directly. Use FS-UAE, WinUAE or Amiberry for those.
+
+There is no ready-made download yet: you [build lxa from source](doc/building.md). An Amiga program on lxa can reach the files in your home directory, like any Linux program, so start only programs that you trust. Both are first on our list: [where lxa is going](doc/strategy.md).
 
 ![A Linux desktop with three windows: an Amiga shell in a terminal, bash in the same directory, and AmigaWriter](doc/desktop.png)
 
@@ -428,7 +433,7 @@ Contributions welcome! Please:
 
 lxa (Linux Amiga) is an emulation layer that runs AmigaOS programs on Linux without requiring a full Amiga system. Think of it as **WINE for Amiga** — it translates AmigaOS system calls to Linux equivalents on-the-fly.
 
-The strategic goal is to become a **development platform for Amiga software on Linux**: productivity apps (Wordsworth, Amiga Writer, PageStream), IDEs (Storm C, BlitzBasic 3), and GUI toolkit applications (MUI, ReAction) should all run and be testable on commodity hardware. Because lxa targets OS-compliant applications only, it can use RTG (Retargetable Graphics) via Picasso96 rather than emulating ECS/AGA chip registers — enabling full true-color displays at any resolution.
+For whom it is and what comes next: [doc/strategy.md](doc/strategy.md).
 
 **How it works:**
 - Emulates the Motorola 68000 CPU (via Musashi)
@@ -459,13 +464,7 @@ Amiga and AmigaOS are trademarks of their respective owners. lxa is an independe
 
 ## Contribution Areas
 
-We welcome contributions! Priority areas:
-- **RTG / Picasso96**: the remaining divergences on the RTG Workbench recorded in goldens (Phase 287)
-- **GUI toolkits**: MUI and ReAction/ClassAct hosting support (Phases 141–142)
-- **Productivity app coverage**: Wordsworth, Amiga Writer, PageStream, Storm C, BlitzBasic 3 drivers
-- **AmigaOS library completeness**: filling gaps in existing exec/dos/graphics/intuition implementations
-- **Test coverage**: new host-side GTest drivers for untested apps
-- Command-line tool enhancements
+We welcome contributions. What helps most now is the first milestone in [doc/strategy.md](doc/strategy.md); the open tasks are in the [roadmap](roadmap.md). Reports about programs that do not run are welcome, too.
 
 Please read [doc/developer-guide.md](doc/developer-guide.md) before contributing.
 
