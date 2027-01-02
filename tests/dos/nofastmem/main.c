@@ -28,7 +28,7 @@ int main(void)
     ULONG size;
     char *args = (char *)GetArgStr(), *end;
     int n = 0;
-    BPTR seg, dir, old;
+    BPTR seg, dir, old, oldcur;
     LONG rc = RETURN_FAIL;
 
     while (*args == ' ')
@@ -63,12 +63,15 @@ int main(void)
     seg = LoadSeg((STRPTR)program);
     if (seg)
     {
-        /* as if it had been started itself */
+        /* as if it had been started itself: its drawer is the current one, too,
+         * where AmigaBASIC looks for a name without a drawer */
         SetProgramName((STRPTR)program);
         *PathPart((STRPTR)program) = 0;
         dir = Lock((STRPTR)program, SHARED_LOCK);
         old = SetProgramDir(dir);
+        oldcur = CurrentDir(dir);
         rc = RunCommand(seg, (char *)me->tc_SPUpper - (char *)me->tc_SPLower, (STRPTR)args, end - args);
+        CurrentDir(oldcur);
         SetProgramDir(old);
         UnLock(dir);
         UnLoadSeg(seg);
