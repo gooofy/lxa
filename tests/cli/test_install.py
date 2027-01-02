@@ -195,6 +195,23 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual((rc, out), (125, ""), err)
                 self.assertRegex(err, r"(?m)^lxa: [^\n]*%s/lxa\.rom\.map is missing" % re.escape(where))
 
+    def test_a_linked_rom(self):
+        """its map is beside the link, or beside the file that it leads to"""
+        alone, store, where = self.program("alone", "bin", "lxa"), self.path("store"), self.path("linked")
+        no_rom = self.data("no-rom", rom=False)
+        self.foreign_rom(store)
+        os.rename(store + "/lxa.rom", store + "/abc.rom")
+        os.mkdir(where)
+        os.symlink("../store/abc.rom", where + "/lxa.rom")
+        os.rename(store + "/lxa.rom.map", where + "/lxa.rom.map")
+        self.rom_of(alone, where + "/lxa.rom", places=[no_rom, where])
+        os.rename(where + "/lxa.rom.map", store + "/abc.rom.map")
+        self.rom_of(alone, store + "/abc.rom", places=[no_rom, where])
+        os.rename(store + "/abc.rom.map", store + "/other.map")
+        rc, out, err = self.start(alone, "C:Type", "S:Whose", places=[no_rom, where])
+        self.assertEqual((rc, out), (125, ""), err)
+        self.assertIn("lxa: %s/lxa.rom.map is missing" % where, err)
+
     def test_the_places_in_usr(self):
         """The other tests put their own in the place of these."""
         with open(os.path.join(self.installed, "bin", "lxa"), "rb") as f:
@@ -254,7 +271,9 @@ class BuildPathTest(unittest.TestCase):
         for path, text in (("/src", b"/usr/src/debug/x.c"), ("/lxa", b"share/lxa/System"), ("/lxa", b"../lxa/x"),
                            ("/src", b"/src-old/x.c")):
             self.assertFalse(self.found(path, text), text)
-        for path, text in (("/src", b"\0/src/lxa/vfs.c\0"), ("/src", b"/src"), ("/lxa", b"a=/lxa/x.c"), ("/lxa", b"(/lxa)")):
+        # the compiler puts a function's texts right behind the rts ("Nu") of the one before it
+        for path, text in (("/src", b"Nu/src/lxa/rom/x.c"), ("/src", b"\0/src/lxa/vfs.c\0"), ("/src", b"/src"),
+                           ("/lxa", b"a=/lxa/x.c"), ("/lxa", b"(/lxa)")):
             self.assertTrue(self.found(path, text), text)
 
     def test_a_longer_path(self):

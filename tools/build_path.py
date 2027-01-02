@@ -11,7 +11,8 @@ and of the user in every file of an installation, which others get.
 
 A path is looked for as it is written, as CMake uses it, and with symbolic links resolved.
 One with a single name, such as /src in a container, counts only where a path can begin: not in
-/usr/src.  A longer one counts anywhere, also behind -I.
+/usr/src, but behind "Nu", the bytes of the rts of the function before (m68k).  A longer one
+counts anywhere, also behind -I.
 """
 import argparse
 import os
@@ -32,7 +33,8 @@ def files(paths, every):
 def pattern(path):
     name = re.escape(os.fsencode(path))
     short = path.count(os.sep) == 1
-    return re.compile((rb"(?<![\w.-])" if short else b"") + name + rb"(?![\w.-])")      # not /src/lxa in /src/lxa-old
+    # not /src/lxa in /src/lxa-old
+    return re.compile((rb"(?:(?<![\w.-])|(?<=Nu))" if short else b"") + name + rb"(?![\w.-])")
 
 
 def main(argv):

@@ -91,7 +91,7 @@ Several lxa can be installed side by side; each uses its own files. The files th
 4. `/usr/local/share/lxa`
 5. `/usr/share/lxa`
 
-The ROM comes from the first of the places 1 to 3 that has one, also when `System` is missing there. Without one there, it comes from the place that the other files come from, then from 4 and 5, then from `$LXA_PREFIX` and `~/.lxa`, never from the current directory. A `lxa.rom` without `lxa.rom.map` beside it does not count. `-r` and `rom_path` in `config.ini` go before all of them.
+The ROM comes from the first of the places 1 to 3 that has one, also when `System` is missing there. Without one there, it comes from the place that the other files come from, then from 4 and 5, then from `$LXA_PREFIX` and `~/.lxa`, never from the current directory. A `lxa.rom` without `lxa.rom.map` beside it does not count; if `lxa.rom` is a link, the map can also be beside the file that it leads to, as `<file>.map`. `-r` and `rom_path` in `config.ini` go before all of them.
 
 A program that is linked with liblxa names its ROM itself, and "beside the program" means beside that program (for Python, beside `python3`): set `LXA_DATA_DIR` to the `share/lxa` of the lxa that it belongs to, or an older one in `/usr` may fill its `~/.lxa`.
 

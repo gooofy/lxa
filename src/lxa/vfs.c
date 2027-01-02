@@ -287,20 +287,41 @@ static const char *get_data_dir(void)
     return NULL;
 }
 
-/* A ROM counts only with its map, which lxa reads, too.  no_map: the first one without. */
+static bool has_map(const char *rom)
+{
+    char map[PATH_MAX];
+    struct stat st;
+    int len = snprintf(map, sizeof(map), "%s.map", rom);
+
+    return (size_t)len < sizeof(map) && stat(map, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+/* A ROM counts only with its map, which lxa reads, too.  no_map: the first one without.
+ * For a linked ROM the map is beside the link or beside the file that it leads to; path is
+ * the one of the two that has it. */
 static bool find_rom_in(const char *dir, const char *name, char *path, char *no_map)
 {
-    char file[PATH_MAX], map[PATH_MAX];
+    char file[PATH_MAX], real_dir[PATH_MAX], found[PATH_MAX], *base;
     struct stat st;
     int len = snprintf(file, sizeof(file), "%s/%s", dir, name);
 
     if (!dir[0] || (size_t)len >= sizeof(file) || stat(file, &st) != 0 || !S_ISREG(st.st_mode) || !realpath(file, path))
         return false;
-    len = snprintf(map, sizeof(map), "%s.map", path);
-    if ((size_t)len < sizeof(map) && stat(map, &st) == 0 && S_ISREG(st.st_mode))
+    base = strrchr(file, '/');
+    *base++ = '\0';
+    if (!realpath(file[0] ? file : "/", real_dir))
+        return false;
+    len = snprintf(found, sizeof(found), "%s/%s", real_dir, base);
+    if ((size_t)len >= sizeof(found))
+        return false;
+    if (has_map(found)) {
+        strcpy(path, found);
+        return true;
+    }
+    if (has_map(path))
         return true;
     if (!no_map[0])
-        strcpy(no_map, path);
+        strcpy(no_map, found);
     return false;
 }
 
