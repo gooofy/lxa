@@ -459,6 +459,10 @@ buttons, open menus and requesters change nothing about it; a handler that takes
 the event takes the tick (AmigaOS 3.1, probes `intuition/tickrate`, `tickheld`,
 `ticks`). Some apps (Cluster2) toggle the flag dynamically via `ModifyIDCMP()`.
 
+- **The timer event waits for calls that change windows**, and for `LockIBase()`: the 6 frames
+  count from their end, so no tick comes until 0.1 s after a `CloseWindow()` (`_call_begin()`,
+  `_timer_input()`, probe `intuition/ticklock`). A new call of that kind counts itself, too, once
+  it waits for the user no more. Programs whose tasks share memory without a lock depend on it.
 - **Never count VBlank interrupts for time**: the `lxa_wait_*()` functions and
   `lxa_run_until_idle()` trigger more than one a frame. Nor compare
   times of day: they jump with summer time. `EMU_CALL_TIMER_FRAMES` counts frames.
