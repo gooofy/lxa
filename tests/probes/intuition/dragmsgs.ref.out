@@ -146,7 +146,6 @@ before: 50,65 232x96, layers free 1
   it: ticks
 pressed: 50,65 232x96, layers free 0
   input waits
-  it: ticks
 moved: 50,65 232x96, layers free 0
   input waits
 released: 50,65 232x96, layers free 0
@@ -165,7 +164,6 @@ before: 50,65 222x91, layers free 1
   it: ticks
 pressed: 50,65 222x91, layers free 0
   input waits
-  it: ticks
 moved: 50,65 222x91, layers free 0
   input waits
 released: 50,65 222x91, layers free 0
@@ -180,7 +178,6 @@ before: 40,60 222x91, layers free 1
   it: ticks
 pressed: 40,60 222x91, layers free 0
   input waits
-  it: ticks
 moved: 40,60 222x91, layers free 0
   input waits
 released: 40,60 222x91, layers free 0

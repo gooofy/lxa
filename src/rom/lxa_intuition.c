@@ -52,6 +52,7 @@
 
 extern struct InputEvent *_input_device_dispatch_event(struct InputEvent *event);
 extern BOOL _input_device_is_task(struct Task *task);
+extern void _input_device_wake(void);
 extern void _keyboard_device_record_event(UWORD rawkey, UWORD qualifier);
 extern VOID _gadtools_UpdateSliderLevelDisplay(register struct Gadget *gad __asm("a0"),
                                                register LONG level __asm("d0"));
@@ -279,6 +280,8 @@ struct LxaUse
     BOOL idle;                  /* the task waits in _turn_begin() */
     struct LxaAsk locks;        /* _hold_begin(): what it has locked */
 };
+static UWORD _call_begin(VOID);
+static VOID _call_end(UWORD turn);
 static BOOL _use_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
 static VOID _use_end(struct LxaUse *use);
 static BOOL _hold_begin(struct LxaUse *use, struct Screen *screen, struct Window *window);
@@ -7433,6 +7436,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     struct Requester *rq;
     struct LxaUse use;
     WORD ended = 0;
+    UWORD turn;
 
     DPRINTF (LOG_DEBUG, "_intuition: CloseWindow() window=0x%08lx\n", (ULONG)window);
 
@@ -7504,6 +7508,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
         window->Descendant->Parent = window->Parent;
     window->Parent = window->Descendant = NULL;
     emucall2(EMU_CALL_INT_POINTER, LXA_POINTER_GONE, (ULONG)window);
+    turn = _call_begin();
     Permit();
 
     was_processing_events = g_processing_events;
@@ -7620,6 +7625,7 @@ VOID _intuition_CloseWindow ( register struct IntuitionBase * IntuitionBase __as
     }
 
     g_processing_events = was_processing_events;
+    _call_end(turn);
 
     DPRINTF (LOG_DEBUG, "_intuition: CloseWindow() done\n");
 }
@@ -11572,10 +11578,66 @@ static VOID _help_tick(struct InputEvent *event)
     _use_end(&use);
 }
 
+/*
+ * The calls that change windows, and LockIBase(), keep IntuitionBase locked on
+ * AmigaOS 3.1, also while they wait for a layer: input.device's timer event gets no
+ * further than to Intuition until they are done, and the six frames to the next one
+ * count from then.  So no IntuiTick comes while a window closes, nor in the 0.1 s
+ * after (probe intuition/ticklock; AmiBlitz3 depends on it).  Here only that event
+ * waits, and keys and buttons go on: on 3.1 they wait, too, so a program that waits for
+ * the button with the layers locked would never get it once another closes a window.
+ *
+ * The event waits for the calls that were under way when it came, not for later
+ * ones, or programs that always have a call under way would stop the clock: they are
+ * counted by turns.  It waits for none while the menus or a window's frame are shown,
+ * which keep those calls waiting for the layers themselves, nor during a question,
+ * which ends with a timer event.
+ */
+#define CALL_UNCOUNTED 2                /* in input.device's task itself */
+static UWORD g_calls[3];                /* under way, by turn */
+static UWORD g_calls_turn;              /* that of the calls that begin now */
+static UWORD g_late_turn;               /* g_late_tick waits for these */
+static struct InputEvent g_late_tick;
+static BOOL g_tick_is_late, g_tick_may_wait;
+static UWORD g_ibase_locks, g_ibase_turn;
+
+static NOINLINE UWORD _call_begin(VOID)
+{
+    UWORD turn = CALL_UNCOUNTED;
+
+    Forbid();
+    if (!_input_device_is_task(FindTask(NULL)))
+        turn = g_calls_turn;
+    g_calls[turn]++;
+    Permit();
+    return turn;
+}
+
+static NOINLINE VOID _call_end(UWORD turn)
+{
+    Forbid();
+    if (!--g_calls[turn] && g_tick_is_late && turn == g_late_turn)
+        _input_device_wake();
+    Permit();
+}
+
+static BOOL _calls_under_way(UWORD turn)
+{
+    return g_calls[turn] && !g_menu_layers && g_verify_stage == VERIFY_NONE;
+}
+
 static VOID _timer_input(struct InputEvent *event)
 {
     struct Window *win;
 
+    if (g_tick_may_wait && !g_tick_is_late && _calls_under_way(g_calls_turn))
+    {
+        g_late_turn = g_calls_turn;
+        g_calls_turn ^= 1;
+        g_late_tick = *event;
+        g_tick_is_late = TRUE;
+        return;
+    }
     g_verify_ticks++;
     emucall1(EMU_CALL_INT_POINTER, LXA_POINTER_TICK);
     Forbid();
@@ -11983,6 +12045,7 @@ static VOID _move_window_impl(struct IntuitionBase *IntuitionBase, struct Window
 {
     LONG new_x, new_y;
     BOOL rootless_mode;
+    UWORD turn = _call_begin();
 
     /* Update internal coordinates */
     new_x = _window_edge_pos(window->LeftEdge + dx, window->Width, window->WScreen->Width);
@@ -12014,6 +12077,7 @@ static VOID _move_window_impl(struct IntuitionBase *IntuitionBase, struct Window
             emucall3(EMU_CALL_INT_MOVE_WINDOW, window_handle, (ULONG)new_x, (ULONG)new_y);
         }
     }
+    _call_end(turn);
 }
 
 VOID _intuition_MoveWindow ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -13517,6 +13581,7 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
     struct Layer *content_layer = NULL;
     WORD width, height;
     ULONG rootless_mode;
+    UWORD turn;
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() newWindow=0x%08lx\n", (ULONG)newWindow);
 
@@ -13886,6 +13951,12 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
 
     _window_track_pointer(IntuitionBase, window);
 
+    /* 3.1 prepares a window for about 50 ms before timer events wait for it, longer
+     * than lxa needs until here.  The one that comes meanwhile is the last tick of the
+     * window that was active, and a program with a dialog leaves it unanswered (golden
+     * FinalWriter_D/finalwriter-laced). */
+    turn = _call_begin();
+
     /* the windows are a chain: a new one comes right behind the active one,
      * on whatever screen and activated or not (AmigaOS 3.1, probe
      * intuition/parentwin) */
@@ -13978,6 +14049,8 @@ struct Window * _intuition_OpenWindow ( register struct IntuitionBase * Intuitio
 
     if (window->Flags & WFLG_VISITOR)
         _pubscreen_visit(_intuition_find_pubscreen_by_screen((struct LXAIntuitionBase *)IntuitionBase, screen));
+
+    _call_end(turn);
 
     DPRINTF (LOG_DEBUG, "_intuition: OpenWindow() -> 0x%08lx\n", (ULONG)window);
 
@@ -14781,6 +14854,7 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
     WORD old_width = window->Width, old_height = window->Height;
     struct LXAWindowState *state;
     struct LxaUse use;
+    UWORD turn = _call_begin();
 
     _console_WindowSizing(window, TRUE);
 
@@ -14859,6 +14933,7 @@ static VOID _size_window_impl(struct IntuitionBase *IntuitionBase, struct Window
     _render_window_damage(window);
 
     _console_WindowSizing(window, FALSE);
+    _call_end(turn);
 }
 
 struct View * _intuition_ViewAddress ( register struct IntuitionBase * IntuitionBase __asm("a6"))
@@ -14895,11 +14970,13 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
                                                         register struct Window * window __asm("a0"))
 {
     BOOL rootless_mode;
+    UWORD turn;
 
     DPRINTF (LOG_DEBUG, "_intuition: WindowToBack() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
     _frame_over_late("WindowToBack");
+    turn = _call_begin();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -14921,6 +14998,7 @@ VOID _intuition_WindowToBack ( register struct IntuitionBase * IntuitionBase __a
         if (window_handle)
             emucall1(EMU_CALL_INT_WINDOW_TOBACK, window_handle);
     }
+    _call_end(turn);
 
     /* AmigaOS 3.1 reference: no IDCMP_CHANGEWINDOW for programmatic depth
      * changes (the depth gadget handler posts CWCODE_DEPTH itself) */
@@ -14930,11 +15008,13 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
                                                         register struct Window * window __asm("a0"))
 {
     BOOL rootless_mode;
+    UWORD turn;
 
     DPRINTF (LOG_DEBUG, "_intuition: WindowToFront() window=0x%08lx\n", (ULONG)window);
     
     if (!window) return;
     _frame_over_late("WindowToFront");
+    turn = _call_begin();
 
     /* Update internal structures */
     if (window->WLayer && LayersBase)
@@ -14953,6 +15033,7 @@ VOID _intuition_WindowToFront ( register struct IntuitionBase * IntuitionBase __
         if (window_handle)
             emucall1(EMU_CALL_INT_WINDOW_TOFRONT, window_handle);
     }
+    _call_end(turn);
 
     /* AmigaOS 3.1 reference: no IDCMP_CHANGEWINDOW for programmatic depth
      * changes (the depth gadget handler posts CWCODE_DEPTH itself) */
@@ -15601,6 +15682,10 @@ ULONG _intuition_LockIBase ( register struct IntuitionBase * IntuitionBase __asm
         DPRINTF (LOG_DEBUG, "_intuition: LockIBase() opening Workbench (ActiveScreen was NULL)\n");
         (void)_intuition_OpenWorkBench(IntuitionBase);
     }
+    Forbid();
+    if (!g_ibase_locks++)
+        g_ibase_turn = _call_begin();
+    Permit();
     return 0;  /* Return 0 — apps treat non-zero as failure */
 }
 
@@ -15608,10 +15693,14 @@ VOID _intuition_UnlockIBase ( register struct IntuitionBase * IntuitionBase __as
                                                         register ULONG ibLock __asm("a0"))
 {
     /*
-     * UnlockIBase() releases the lock obtained from LockIBase().
-     * No-op since we don't actually lock anything.
+     * UnlockIBase() releases the lock obtained from LockIBase(), which keeps
+     * nobody but the timer event waiting here (_timer_input()).
      */
     DPRINTF (LOG_DEBUG, "_intuition: UnlockIBase() ibLock=0x%08lx\n", ibLock);
+    Forbid();
+    if (g_ibase_locks && !--g_ibase_locks)
+        _call_end(g_ibase_turn);
+    Permit();
 }
 
 LONG _intuition_GetScreenData ( register struct IntuitionBase * IntuitionBase __asm("a6"),
@@ -16134,6 +16223,29 @@ VOID _intuition_RefreshGList ( register struct IntuitionBase * IntuitionBase __a
     _gadtools_DrawEnd(&pass);
 }
 
+/* What the handlers left of input.device's own timer event; NULL: is the one before
+ * done now?  FALSE: it waits (_timer_input()). */
+BOOL _intuition_timer_events(struct InputEvent *iEvent)
+{
+    if (g_tick_is_late)
+    {
+        if (_calls_under_way(g_late_turn))
+            return FALSE;
+        g_tick_is_late = FALSE;
+        _timer_input(&g_late_tick);
+        return TRUE;
+    }
+    g_tick_may_wait = TRUE;
+    _intuition_process_input_events(IntuitionBase, iEvent, FALSE);
+    g_tick_may_wait = FALSE;
+    return !g_tick_is_late;
+}
+
+BOOL _intuition_tick_is_late(VOID)
+{
+    return g_tick_is_late;
+}
+
 UWORD _intuition_AddGList ( register struct IntuitionBase * IntuitionBase __asm("a6"),
                                                         register struct Window * window __asm("a0"),
                                                         register struct Gadget * gadget __asm("a1"),
@@ -16524,9 +16636,12 @@ VOID _intuition_MoveWindowInFrontOf ( register struct IntuitionBase * IntuitionB
 
     if (window->WLayer && behindWindow->WLayer && LayersBase)
     {
+        UWORD turn = _call_begin();
+
         _call_MoveLayerInFrontOf(LayersBase, _window_layer_behind(window, NULL),
                                  _window_layer_behind(behindWindow, NULL));
         _gather_window_layers(window);
+        _call_end(turn);
     }
 
     /* AmigaOS 3.1 reference: no IDCMP_CHANGEWINDOW for programmatic depth

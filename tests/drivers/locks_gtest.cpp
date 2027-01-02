@@ -22,6 +22,9 @@ TEST_F(LocksTest, StarveTextHigherPriority) { Run("Starve", "text 1 6 22 6 10 10
 TEST_F(LocksTest, StarveFillHigherPriority) { Run("Starve", "fill 1 6 22 6 10 10 24", "PASS: end"); }
 TEST_F(LocksTest, StarveBothHigherPriority) { Run("Starve", "both 1 6 22 6 10 10 24", "PASS: end"); }
 
+/* input.device's timer event waits for calls that change windows; nothing else does */
+TEST_F(LocksTest, LateTick) { Run("LateTick", "", "PASS: the end"); }
+
 /* tasks take layers in every way, also with one locked already; the seed */
 TEST_P(LocksTest, Stress) {
     Run("LockStress", std::to_string(GetParam()) + " 30", "PASS: the end");

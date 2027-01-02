@@ -122,6 +122,7 @@ set(TESTS_LIST
     "../tests/intuition/dmlayer|main|Tests/Intuition/DmLayer"
     "../tests/intuition/starve|main|Tests/Intuition/Starve"
     "../tests/intuition/lockstress|main|Tests/Intuition/LockStress"
+    "../tests/intuition/latetick|main|Tests/Intuition/LateTick"
     "../tests/exec/exec_verify|main|Tests/Exec/ExecVerify"
     "../tests/exec/interrupts|main|Tests/Exec/Interrupts"
     "../tests/exec/stub_probe|main|Tests/Exec/StubProbe"

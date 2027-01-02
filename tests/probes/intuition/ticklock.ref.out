@@ -1,0 +1,16 @@
+nothing, while locked 2/2: 6a 6a 6a 6a
+the screen's LayerInfo, while locked 2/2: 6a 6a 6a 6a
+all of its layers, while locked 2/2: 6a 6a 6a 6a
+the active window's layer, while locked 2/2: 6a 6a 6a 6a
+another window's layer, while locked 2/2: 6a 6a 6a 6a
+the title bar's layer, while locked 2/2: 6a 6a 6a 6a
+another screen's LayerInfo, while locked 2/2: 6a 6a 6a 6a
+IntuitionBase, while locked 1/0: 6a 17a 6a 6a
+Text() waits, and the timer events go on
+RefreshGList() waits, and the timer events go on
+SetWindowTitles() waits, and the timer events go on
+MoveWindow() keeps the timer events from Intuition
+SizeWindow() keeps the timer events from Intuition
+WindowToBack() keeps the timer events from Intuition
+CloseWindow() keeps the timer events from Intuition
+each tick has its event's qualifier = TRUE

@@ -238,6 +238,8 @@ static void input_prepare_event(struct InputBase *inputbase,
 }
 
 extern VOID _intuition_input_device_events(struct InputEvent *iEvent);
+extern BOOL _intuition_timer_events(struct InputEvent *iEvent);
+extern BOOL _intuition_tick_is_late(VOID);
 
 static struct InputEvent *input_dispatch_single_event(struct InputBase *inputbase,
                                                       struct InputEvent *event)
@@ -315,6 +317,15 @@ static void input_timer_event(void)
     if (!input_timer_due())
         return;
 
+    /* the one before still waits in Intuition: looked at once a frame, and when the
+     * call that it waits for is done (_input_device_wake()) */
+    if (_intuition_tick_is_late())
+    {
+        if (_intuition_timer_events(NULL))
+            inputbase->ib_NextTimer = emucall0(EMU_CALL_TIMER_FRAMES) + TIMER_FRAMES;
+        return;
+    }
+
     timer.ie_NextEvent = NULL;
     timer.ie_Class = IECLASS_TIMER;
     timer.ie_SubClass = 0;
@@ -327,8 +338,8 @@ static void input_timer_event(void)
     /* a handler may have put events of its own into the stream, or taken this
      * one: then there is no tick */
     rest = input_forward_handlers(inputbase, &timer);
-    if (rest)
-        _intuition_input_device_events(rest);
+    if (rest && !_intuition_timer_events(rest))
+        return;
 
     inputbase->ib_NextTimer = emucall0(EMU_CALL_TIMER_FRAMES) + TIMER_FRAMES;
 }
@@ -361,6 +372,12 @@ static struct Task *g_input_task = NULL;
 BOOL _input_device_is_task(struct Task *task)
 {
     return task == g_input_task;
+}
+
+void _input_device_wake(void)
+{
+    if (g_input_task)
+        Signal(g_input_task, 1UL << INPUT_SIGB_VBLANK);
 }
 
 void _input_device_task(void)

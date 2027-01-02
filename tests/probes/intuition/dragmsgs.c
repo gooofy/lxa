@@ -178,6 +178,19 @@ static void verified(void)
     ModifyIDCMP(g_a, ALL);
 }
 
+/* a tick that came during hold() belongs to no line: whether one does is chance, on
+ * 3.1 too */
+static void drop_ticks(void)
+{
+    struct IntuiMessage *m;
+
+    while ((m = (struct IntuiMessage *)GetMsg(g_a->UserPort))) {
+        if (m->Class != IDCMP_INTUITICKS)
+            printf("  it, before the press: %s\n", name(m->Class));
+        ReplyMsg((struct Message *)m);
+    }
+}
+
 /* another task holds a layer */
 static void held(const char *what, struct Layer *l, BOOL size)
 {
@@ -188,6 +201,7 @@ static void held(const char *what, struct Layer *l, BOOL size)
     move(x, y, 0);
     told("before");
     hold(l);
+    drop_ticks();
     press();
     told("pressed");
     to(x - 10, y - 5);
