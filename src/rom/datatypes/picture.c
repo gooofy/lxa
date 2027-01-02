@@ -235,7 +235,7 @@ static struct BitMap *shown(struct Picture *p)
     return p->p_Remap ? p->p_Dest : p->p_Source;
 }
 
-/* DTM_PROCLAYOUT and DTM_ASYNCLAYOUT; the latter tells the application */
+/* DTM_PROCLAYOUT and DTM_ASYNCLAYOUT; both tell the application, when gpl_Initial is set */
 static ULONG picture_layout(Class *cl, Object *o, struct gpLayout *msg)
 {
     struct Picture *p = INST_DATA(cl, o);

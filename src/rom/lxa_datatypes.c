@@ -958,7 +958,9 @@ static void layout_notify(Object *o, struct GadgetInfo *gi, struct TagItem *tags
     msg.opu_AttrList = tags;
     msg.opu_GInfo = gi;
     msg.opu_Flags = 0;
-    /* the process needs the window to be in use; who sends GM_LAYOUT has seen to that */
+    /* Nothing here keeps the window open, neither DoGadgetMethodA() nor anything else of
+     * Intuition.  The layout process may use it because RemoveDTObject(), which comes before
+     * CloseWindow(), waits for the process (wait_layout()). */
     if (!in_method && gi && gi->gi_Window)
         DoGadgetMethodA((struct Gadget *)o, gi->gi_Window, gi->gi_Requester, (Msg)&msg);
     else

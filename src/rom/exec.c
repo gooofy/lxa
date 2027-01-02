@@ -1027,7 +1027,7 @@ static const struct Resident g_exec_romtag = {
  * (disklib_in_lxa()); nothing starts it. */
 static const struct Resident g_lxa_romtag = {
     RTC_MATCHWORD, (struct Resident *)&g_lxa_romtag, (APTR)(&g_lxa_romtag + 1),
-    0, 0, NT_UNKNOWN, 0, (char *)LXA_ROMTAG_NAME, NULL, NULL
+    0, 0, NT_UNKNOWN, 0, (char *)LXA_ROMTAG_NAME, (char *)LXA_ROMTAG_NAME "\r\n", NULL
 };
 
 /* exec.library's standard library vectors (Open/Close/Expunge/Reserved) */

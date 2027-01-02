@@ -101,6 +101,9 @@ static void per_frame(const char *label)
     per = (n + all / 2) / all;
     P_LONG(label, per);
     P_LONG("  within 2", n >= per * all - 2 && n <= per * all + 2);
+    /* lxa_wait_program_exit() adds about 4 in 50 frames (AGENTS.md 6.15) */
+    if (all > FRAMES + 10)
+        P_LONG("  vertical blanks too many", all - FRAMES);
     if (n < per * all - 2 || n > per * all + 2) {
         P_LONG("  counted", n);
         P_LONG("  vertical blanks", all);
