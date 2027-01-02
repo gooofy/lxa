@@ -45,3 +45,10 @@ Getenv = non-NULL
 -- memory
 DosAllocMem = non-NULL
 ArpAllocMem = non-NULL
+-- SyncRun
+C:MakeDir = 0
+the drawer is there = TRUE
+again = 10
+DeleteFile = TRUE
+no such program = -1
+T:lxaprobe_arp already exists

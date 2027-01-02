@@ -1,0 +1,352 @@
+-- which handles have a buffer
+Input() of a program without arguments: buffer, pos 0 end 1 "\n"
+Output(): no buffer, pos -1 end -1
+MODE_OLDFILE: no buffer, pos -1 end -1
+MODE_NEWFILE: no buffer, pos -1 end -1
+MODE_READWRITE: no buffer, pos -1 end -1
+OpenFromLock: no buffer, pos -1 end -1
+AllocDosObject: no buffer, pos -1 end -1
+NIL:: no buffer, pos -1 end -1
+FGetC = -1, IoErr 77
+NIL: after FGetC: no buffer, pos -2 end -1
+FPutC = 120, IoErr 77
+NIL: after FPutC: no buffer, pos -2 end -1
+-- a console writes up to the last line end
+CON:: no buffer, pos -1 end -1
+FPuts a\nbcd: buffer, pos 3 end 196 "bcd"
+Flush: buffer, pos 0 end 196
+FWrite a\nb\nc: buffer, pos 1 end 196 "c"
+VFPrintf q\nx\ny: buffer, pos 1 end 196 "y"
+FPutC \n: buffer, pos 0 end 196
+BUF_FULL, FPuts a\nbcd: buffer, pos 5 end 196 "a\nbcd"
+-- reading
+Read(5) = 5 "01234"
+Read: no buffer, pos -1 end -1
+UnGetC(-1) = 0, IoErr 77
+UnGetC('q') = 0, IoErr 77
+UnGetC: no buffer, pos -1 end -1
+FGetC = 53, IoErr 0
+FGetC: buffer, pos 1 end 196 "678901234567"
+UnGetC(-1) = -1, IoErr 77
+UnGetC(-1): buffer, pos 0 end 196 "567890123456"
+UnGetC(-1), no room = 0, IoErr 77
+UnGetC('q'), no room = 0, IoErr 77
+UnGetC: buffer, pos 0 end 196 "567890123456"
+UnGetC('q') = 113, IoErr 77
+UnGetC(0x1ff) = 255, IoErr 77
+UnGetC(-2) = 254, IoErr 77
+UnGetC: buffer, pos 0 end 196 "??q890123456"
+Read(5) = 5 "12345"
+Read: buffer, pos 2 end 196 "q89012345678"
+FGets(10): buffer, pos 11 end 196 "678901234567"
+FRead(20): buffer, pos 31 end 196 "678901234567"
+Flush = -1, IoErr 0
+Flush: buffer, pos -1 end -1
+Flush = -1, IoErr 77
+Read(5) = 5 "12345"
+Seek(0, CURRENT) = 47, IoErr 0
+Seek: buffer, pos -1 end -1
+FRead(250): buffer, pos 54 end 196 "789012345678"
+196 FGetC: buffer, pos 196 end 196
+one more: buffer, pos 1 end 196 "789012345678"
+-- end of file
+all read: buffer, pos 2 end 2
+FGetC = -1, IoErr 0
+FGetC: buffer, pos -2 end 2
+UnGetC(-1) = 0, IoErr 77
+UnGetC(-1): buffer, pos -3 end 2
+UnGetC(-1) = 0, IoErr 77
+FGetC = -1, IoErr 77
+FGetC: buffer, pos -2 end 2
+UnGetC('q') = 113, IoErr 77
+UnGetC('q'): buffer, pos 1 end 2 "q"
+FGetC = 113, IoErr 77
+FGetC = -1, IoErr 0
+Flush = -1, IoErr 77
+Flush: buffer, pos -1 end -1
+-- SetVBuf
+BUF_FULL, -1 = 0, IoErr 77
+-1: no buffer, pos -1 end -1
+type 7 = 1, IoErr 77
+type 7: no buffer, pos -1 end -1
+100 = 0, IoErr 77
+100: buffer, pos 0 end 196
+204 = 0, IoErr 77
+204: buffer, pos 0 end 196
+205 = 0, IoErr 77
+205: buffer, pos 0 end 205
+FGetC: buffer, pos 1 end 205 "123456789012"
+205 again = 0, IoErr 0
+205 again: buffer, pos -1 end -1
+FGetC: buffer, pos 1 end 205 "234567890123"
+1000 = 0, IoErr 0
+1000: buffer, pos 0 end 1000
+FGetC: buffer, pos 1 end 598 "345678901234"
+BUF_NONE, -1 = 0, IoErr 0
+BUF_NONE: buffer, pos -1 end -1
+FGetC: buffer, pos 1 end 1
+UnGetC(-1) = -1, IoErr 77
+UnGetC(-1): buffer, pos 0 end 1 "3"
+own buffer, 500 = 0, IoErr 0
+fh_Buf is it = TRUE
+FGetC: buffer, pos 1 end 500 "456789012345"
+300 = 0, IoErr 0
+fh_Buf is the own one = FALSE
+-- writing
+FPutC: buffer, pos 1 end 196 "a"
+FPuts: buffer, pos 7 end 196 "abcd\nef"
+Write: buffer, pos 7 end 196 "abcd\nef"
+Flush = -1, IoErr 77
+Flush: buffer, pos 0 end 196
+FWrite(196): buffer, pos 196 end 196 "012345678901"
+FPutC: buffer, pos 1 end 196 "y"
+UnGetC('q') = 0, IoErr 77
+UnGetC: buffer, pos -1 end -1
+FPutC, Seek: buffer, pos 0 end 196
+FGetC = 87, IoErr 0
+FGetC: buffer, pos 1 end 196 "abcd\nef01234"
+FPutC: buffer, pos 1 end 196 "b"
+FGetC = 98, IoErr 0
+FGetC: buffer, pos 1 end 196 "cd\nef0123456"
+BUF_NONE, FPuts: buffer, pos 0 end 196
+-- a text that the program puts there
+put: buffer, pos 0 end 17 "hello world\n"
+Read(5) = 5 "67890"
+Read: buffer, pos 0 end 17 "hello world\n"
+FGetC = 104, IoErr 77
+FGets = "ello world
+"
+FRead(8) "more\n123"
+FRead: buffer, pos 3 end 196 "456789012345"
+SelectInput: buffer, pos 3 end 196 "456789012345"
+ReadItem = 1
+item = "a"
+ReadItem = 2
+item = "b c"
+ReadItem = 0
+item = ""
+ReadItem: buffer, pos 7 end 8 "\n"
+ReadArgs = TRUE
+A = "b"
+B = NULL
+ReadArgs: buffer, pos 4 end 4
+Seek(0, CURRENT) at 300 with 3 characters = 297, IoErr 0
+Seek: buffer, pos -1 end -1
+Flush = -1, IoErr 0
+Seek(0, CURRENT) = 297, IoErr 0
+FGetC after Flush and put = 98, IoErr 77
+FGetC after SetVBuf (for output) and put = 53, IoErr 0
+FGetC at the end of the file after put = 101, IoErr 77
+nothing read
+Flush at 2 = -1, IoErr 77
+Flush: buffer, pos -1 end -1
+Read = 3 "234"
+Seek(0, CURRENT) at 5 = 5, IoErr 0
+Seek: buffer, pos -1 end -1
+one read
+Flush at 2 = -1, IoErr 219
+Flush: buffer, pos -1 end -1
+Read = 3 "234"
+Seek(0, CURRENT) at 5 = 5, IoErr 0
+Seek: buffer, pos -1 end -1
+UnGetC(-1)
+Flush at 2 = -1, IoErr 219
+Flush: buffer, pos -1 end -1
+Read = 3 "234"
+Seek(0, CURRENT) at 5 = 5, IoErr 0
+Seek: buffer, pos -1 end -1
+SetVBuf
+Flush at 2 = -1, IoErr 77
+Flush: buffer, pos 0 end 4 "abcd"
+Read = 3 "234"
+Seek(0, CURRENT) at 5 = 5, IoErr 0
+Seek: buffer, pos 0 end 8 "abcdefgh"
+read before
+Flush at 2 = -1, IoErr 219
+Flush: buffer, pos -1 end -1
+Read = 3 "234"
+Seek(0, CURRENT) at 5 = 5, IoErr 0
+Seek: buffer, pos -1 end -1
+FGetC, fh_Buf is the program's = 105, IoErr 77
+FGetC = 110, IoErr 77
+FGetC = 48, IoErr 0
+then: buffer, pos 1 end 196 "123456789012"
+-- RunCommand()
+* nothing read, arguments "a b\n"
+ before: no buffer, pos -1 end -1
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 4 "a b\n"
+ after: no buffer, pos -1 end -1
+ FGetC = 48, IoErr 0
+* nothing read, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 4 "a b\n"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* nothing read, arguments ""
+ before: no buffer, pos -1 end -1
+  in the command: buffer, pos 0 end 0
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 0
+ after: no buffer, pos -1 end 0
+ FGetC = -1, IoErr 77
+* nothing read, arguments ""
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 0
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 0
+ after: buffer, pos 2 end 0
+ FGetC = -1, IoErr 77
+* ReadArgs, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  ReadArgs = TRUE
+  at its end: buffer, pos 4 end 4
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* FGets and FGetC, arguments "a b\n"
+ before: no buffer, pos -1 end -1
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  FGets = "a b
+"
+  FGetC = 48, IoErr 0
+  at its end: buffer, pos 1 end 196 "123456789012"
+ after: no buffer, pos -1 end -1
+ FGetC = 54, IoErr 0
+* FGets and FGetC, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  FGets = "a b
+"
+  FGetC = 54, IoErr 0
+  at its end: buffer, pos 1 end 196 "789012345678"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* a new text, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 11 "a new text\n"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* Flush, arguments "a b\n"
+ before: no buffer, pos -1 end -1
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  Flush = -1, IoErr 77
+  at its end: buffer, pos -1 end -1
+ after: no buffer, pos -1 end -1
+ FGetC = 48, IoErr 0
+* Flush, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  Flush = -1, IoErr 0
+  at its end: buffer, pos -1 end -1
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* SetVBuf, arguments "a b\n"
+ before: no buffer, pos -1 end -1
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  SetVBuf(1000) = 1, IoErr 77
+  SetVBuf(own buffer, 500) = 1, IoErr 77
+  FGetC = 48, IoErr 0
+  at its end: buffer, pos 1 end 196 "123456789012"
+ after: no buffer, pos -1 end -1
+ FGetC = 54, IoErr 0
+* SetVBuf, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  SetVBuf(1000) = 1, IoErr 0
+  SetVBuf(own buffer, 500) = 1, IoErr 77
+  FGetC = 50, IoErr 0
+  at its end: buffer, pos 1 end 196 "345678901234"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* Read, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  Read(4) = 4 "6789"
+  at its end: buffer, pos 0 end 4 "a b\n"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* Seek, arguments "a b\n"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos -1 end -1
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+* a long line, arguments "012345678901"
+ before: buffer, pos 2 end 196 "234567890123"
+  in the command: buffer, pos 0 end 211 "012345678901"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 211 "012345678901"
+ after: buffer, pos 2 end 196 "234567890123"
+ FGetC = 50, IoErr 77
+-- CreateNewProc()
+* CreateNewProc, arguments = NULL
+  in the command: buffer, pos 1 end 196 "123456789012"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 1 end 196 "123456789012"
+ after: buffer, pos 1 end 196 "123456789012"
+ FGetC = 49, IoErr 77
+* CreateNewProc, arguments = "a b
+"
+  in the command: buffer, pos 0 end 4 "a b\n"
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 4 "a b\n"
+ after: buffer, pos 1 end 196 "123456789012"
+ FGetC = 49, IoErr 77
+* CreateNewProc, arguments = ""
+  in the command: buffer, pos 0 end 0
+  it is the caller's handle = TRUE
+  the buffer is GetArgStr() = FALSE
+  at its end: buffer, pos 0 end 0
+ after: buffer, pos 1 end 0
+ FGetC = -1, IoErr 77
+-- System() and Execute()
+  its Input(): buffer, pos 0 end 4 "x y\n"
+  FGetC = 120, IoErr 77
+  its Input(): buffer, pos 1 end 4 " y\n"
+System = 0
+  its Input(): buffer, pos 0 end 4 "x y\n"
+  FGetC = 120, IoErr 77
+  its Input(): buffer, pos 1 end 4 " y\n"
+System, SYS_Input = 0
+after: no buffer, pos -1 end -1
+  its Input(): buffer, pos 0 end 4 "x y\n"
+  FGetC = 120, IoErr 77
+  its Input(): buffer, pos 1 end 4 " y\n"
+System, SYS_Input read from = 0
+after: buffer, pos 1 end 9 "cho one\n"
+  its Input(): buffer, pos 0 end 4 "x y\n"
+  FGetC = 120, IoErr 77
+  its Input(): buffer, pos 1 end 4 " y\n"
+Execute = -1

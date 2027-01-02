@@ -5,7 +5,9 @@
  * rdd: app library vim-5.3/libs/arp.library
  * - it is loaded, and a version it does not have is refused;
  * - texts, numbers, patterns, output, environment variables, tracked
- *   memory.
+ *   memory;
+ * - SyncRun() hands a program its arguments in the buffer of Input()
+ *   (probe dos/inputbuf).
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
@@ -48,6 +50,7 @@ CALL(arp_allocmem, 390)
 CALL(arp_patternmatch, 432)
 CALL(arp_strcmp, 522)
 CALL(arp_toupper, 534)
+CALL(arp_syncrun, 540)
 CALL(arp_preparse, 558)
 CALL(arp_lmult, 600)
 CALL(arp_tackon, 624)
@@ -109,6 +112,19 @@ int main(void)
             arp_dosfreemem(0, 0, NULL, m);
         P_NULL("ArpAllocMem", (APTR)arp_allocmem(1000, MEMF_CLEAR, NULL, NULL));
         arp_freetaskreslist(0, 0, NULL, NULL);
+    }
+
+    P_SECTION("SyncRun");
+    {
+        BPTR l;
+
+        P_LONG("C:MakeDir", arp_syncrun(0, 0, "C:MakeDir", "T:lxaprobe_arp\n"));
+        l = Lock((STRPTR)"T:lxaprobe_arp", ACCESS_READ);
+        P_BOOL("the drawer is there", l);
+        UnLock(l);
+        P_LONG("again", arp_syncrun(0, 0, "C:MakeDir", "T:lxaprobe_arp\n"));
+        P_BOOL("DeleteFile", DeleteFile((STRPTR)"T:lxaprobe_arp"));
+        P_LONG("no such program", arp_syncrun(0, 0, "C:lxaprobe_none", "\n"));
     }
 
     CloseLibrary(ArpBase);

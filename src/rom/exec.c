@@ -53,7 +53,6 @@
 extern BOOL lxa_dos_try_handle_special_port(struct MsgPort *port,
                                             struct Message *message);
 extern struct MsgPort *lxa_dos_host_console_port(void);
-BOOL lxa_dos_inject_input(BPTR fh, CONST_STRPTR args, LONG len);
 void lxa_dos_flush_pending(struct DosLibrary *DOSBase, BPTR fh);
 
 #define DEFAULT_SCHED_QUANTUM 4

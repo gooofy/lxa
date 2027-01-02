@@ -9,8 +9,11 @@
 
 /* CreateNewProc(): cli_DefaultStack in bytes, when it is not the process's own stack */
 #define LXA_NP_DefaultStack (TAG_USER + 0x4c584102)
-/* BOOL: the child has read NP_Arguments, they are not left in its Input() (System()'s shell) */
+/* what becomes of NP_Arguments in the buffer of the child's Input() */
 #define LXA_NP_ArgsRead     (TAG_USER + 0x4c584103)
+#define LXA_ARGS_INPUT      0       /* the child reads them there (default) */
+#define LXA_ARGS_READ       1       /* they have been read (System()'s shell) */
+#define LXA_ARGS_NOT_INPUT  2       /* the buffer is left alone */
 /* cli_Background, else DOSTRUE */
 #define LXA_NP_Background   (TAG_USER + 0x4c584104)
 
