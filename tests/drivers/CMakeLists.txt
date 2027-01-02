@@ -748,6 +748,17 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             set_tests_properties(ref_expected_outputs_${_shard} PROPERTIES
                 TIMEOUT 300 LABELS "rdd;golden")
         endforeach()
+        # A program whose output shows what glyphs or images look like prints
+        # something else with another look.  Only one with "rdd: original look" in
+        # its source may do so: its expected output is kept outside of the repository.
+        add_test(
+            NAME ref_outputs_other_look
+            COMMAND ${session} ${Python3_EXECUTABLE} -m rdd suite-ref --lxa-check --pixels --timeout 60000
+                -j 4 --build ${CMAKE_BINARY_DIR}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tools
+        )
+        set_tests_properties(ref_outputs_other_look PROPERTIES
+            TIMEOUT 300 LABELS "rdd;golden" ENVIRONMENT "LXA_TEST_LOOK=tests/look/other.look")
         add_test(
             NAME ref_suite_lint
             COMMAND ${Python3_EXECUTABLE} -m rdd suite-ref --lint --build ${CMAKE_BINARY_DIR}

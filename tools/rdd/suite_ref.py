@@ -103,6 +103,26 @@ def original_look(src):
         raise ValueError("%s: %s" % (src, e)) from e
 
 
+def reads_pixels(src):
+    """Does a program look at what is drawn, in its source or in a header that it has in
+    quotation marks?  Then its output may show what glyphs and images look like, which
+    only a marked one may (original_look()): all others have to print the same with
+    another look."""
+    seen, todo = set(), [src]
+    while todo:
+        path = os.path.normpath(todo.pop())
+        if path in seen or not os.path.exists(path):
+            continue
+        seen.add(path)
+        with open(path, encoding="latin-1") as f:
+            text = f.read()
+        if re.search(r"\bReadPixel|\bPlanes\b", text):
+            return True
+        for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
+            todo += [os.path.join(d, name) for d in (os.path.dirname(path), os.path.join(ROOT, "tests", "probes"))]
+    return False
+
+
 BEFORE_MARKER = "rdd: before the agent"
 AGENT_LINE = "Run >NIL: C:lxaprobe"
 
@@ -167,7 +187,7 @@ def programs(build):
             src, rel = m.group(1), m.group(2)
             host = os.path.join(build, "target", "samples", "Samples", rel)
             if os.path.exists(host):
-                out.append({"name": rel, "src": src, "host": host,
+                out.append({"name": rel, "src": src, "host": host, "source": os.path.join(ROOT, src, "main.c"),
                             "app": program_app(os.path.join(ROOT, src, "main.c")),
                             "look": original_look(os.path.join(ROOT, src, "main.c")),
                             "expected": os.path.join(ROOT, src, "expected.ref.out")})
@@ -183,6 +203,7 @@ def programs(build):
                 host = os.path.join(build, "target", "samples", "Samples", rel)
                 if os.path.exists(host):
                     out.append({"name": rel, "src": "tests/probes/%s" % lib, "host": host, "probe": True,
+                                "source": os.path.join(pdir, lib, fn),
                                 "expected": os.path.join(pdir, lib, name + ".ref.out"),
                                 "fonts": probe_fonts(os.path.join(pdir, lib, fn)),
                                 "libs": probe_libs(os.path.join(pdir, lib, fn)),
@@ -680,6 +701,8 @@ def lxa_check(a):
     progs = [p for p in programs(a.build) if os.path.exists(expected_path(p))]
     if a.filter:
         progs = [p for p in progs if re.search(a.filter, p["name"])]
+    if a.pixels:
+        progs = [p for p in progs if p.get("source") and not p.get("look") and reads_pixels(p["source"])]
     if a.shard:
         i, n = (int(v) for v in a.shard.split("/"))
         progs = progs[i::n]
@@ -737,6 +760,9 @@ def main(argv=None):
     ap.add_argument("--ref-only", action="store_true", help="skip the lxa runs")
     ap.add_argument("--lxa-check", action="store_true",
                     help="CTest mode: lxa output must equal every expected.ref.out (no reference needed)")
+    ap.add_argument("--pixels", action="store_true",
+                    help="with --lxa-check: only programs that read pixels and are not marked \"rdd: original look\"; with "
+                         "LXA_TEST_LOOK=tests/look/other.look one fails that shows what glyphs or images look like")
     ap.add_argument("--shard", help="i/n: only every n-th program, starting at i (with --lxa-check)")
     a = ap.parse_args(argv)
     a.build = os.path.abspath(a.build)

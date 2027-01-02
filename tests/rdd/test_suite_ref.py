@@ -58,7 +58,7 @@ class DeadChildTest(unittest.TestCase):
             with open(want, "w") as f:
                 f.write("hello\n")
             prog = {"name": "Tests/X", "expected": want}
-            args = types.SimpleNamespace(build=tmp, filter=None, shard=None, jobs=1, timeout=1000)
+            args = types.SimpleNamespace(build=tmp, filter=None, shard=None, pixels=False, jobs=1, timeout=1000)
             out = io.StringIO()
             with mock.patch.object(suite_ref, "programs", lambda build: [prog]), \
                     mock.patch.object(suite_ref.subprocess, "run", child(-signal.SIGBUS, "why it died\n")), \
@@ -224,6 +224,13 @@ class OriginalLookTest(unittest.TestCase):
             got = suite_ref.original_look(self.source(text))
             self.assertEqual(got and [(p.pattern, under and under.pattern) for p, under in got], want)
 
+    def test_reads_pixels(self):
+        for text, want in (("x = ReadPixel(rp, 1, 2);", True), ("p = bm->Planes[0];", True), ("Text(rp, s, 1);", False),
+                           ('#include "q.h"\n', True), ('#include "none.h"\n', False), ('#include "colorfont.h"\n', True)):
+            with open(os.path.join(self.tmp, "q.h"), "w") as f:
+                f.write('#include "p.c"\n#define DOT(x) ReadPixelLine8(x)\n')
+            self.assertEqual(suite_ref.reads_pixels(self.source(text)), want, text)
+
     def test_a_marker_that_says_nothing_or_too_much(self):
         for text in ("/* rdd: original look (prints glyphs)\n */", "/*\n * rdd: the look is in x\n */",
                      "/*\n * rdd: original look (x)\n * rdd: the look is in (\n */",
@@ -235,7 +242,7 @@ class OriginalLookTest(unittest.TestCase):
         """lxa_check() of a marked probe that prints `stdout` on lxa -> (exit code, output, --original-look?)"""
         prog = self.outputs("size 8\n******\nother\n  0110\nhash * at 3\n", "^  [01]+$ under ^size", "(?<=^hash )\\d+")
         result = json.dumps({"name": prog["name"], "status": "exit", "rc": rc, "stdout": stdout})
-        a = mock.Mock(build="/nonexistent", filter=None, shard=None, jobs=1, timeout=1000)
+        a = mock.Mock(build="/nonexistent", filter=None, shard=None, pixels=False, jobs=1, timeout=1000)
         with mock.patch.object(suite_ref, "programs", return_value=[prog]), \
                 mock.patch.object(suite_ref.subprocess, "run", side_effect=child(0, result=result)) as run, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
