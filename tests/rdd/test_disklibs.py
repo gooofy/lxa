@@ -142,6 +142,16 @@ class OnTheReference(unittest.TestCase):
             self.assertEqual((r["status"], r["stdout"]),
                              ("exit", wanted(names, []) if names is OPEN else wanted([], names)))
 
+    def test_locale_says_that_RawDoFmt_is_not_localized(self):
+        """3.1's library puts one of its own into exec.library, lxa has it in its ROM."""
+        p = dict(self.programs["Tests/Probes/locale/basics"])
+        result = self.run_there([p])[p["name"]]
+        with open(p["expected"], encoding="latin-1") as f:
+            expected = suite_ref.normalise(f.read(), p.get("probe"))
+        self.assertIn("lb_SysPatches = TRUE\n", expected)
+        self.assertEqual(suite_ref.normalise(result["stdout"], p.get("probe")),
+                         expected.replace("lb_SysPatches = TRUE\n", "lb_SysPatches = FALSE\n"))
+
     def test_commodities_goes_whatever_the_user_data_of_input_device_is(self):
         """OpenKick's input.device has a tc_UserData all the time, 3.1's has none."""
         names = ["commodities/flushevents", "exec/disklibs"]

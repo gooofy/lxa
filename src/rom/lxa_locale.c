@@ -951,7 +951,8 @@ struct MyLocaleBase * __g_lxa_locale_InitLib ( register struct MyLocaleBase *loc
         return NULL;
     }
     locb->SegList = seglist;
-    locb->base.lb.lb_SysPatches = TRUE;      /* RawDoFmt() is the localized one (probe locale/basics) */
+    /* RawDoFmt() is the localized one: it is in lxa's ROM (probe locale/basics) */
+    locb->base.lb.lb_SysPatches = disklib_in_lxa();
     locb->base.magic = LXA_LOCALEBASE_MAGIC;
     locb->base.def = &g_DefaultLocale;
     locb->cached_catalog = NULL;
