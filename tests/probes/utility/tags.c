@@ -269,6 +269,23 @@ int main(void)
             src[2].ti_Data = 22;
             RefreshTagItemClones(c, src);
             walk("RefreshTagItemClones walk", c);
+            {
+                /* the clone filtered in two ways, one after the other, as MultiView does */
+                Tag first[] = {U(1), TAG_DONE}, none[] = {U(99), TAG_DONE};
+                P_LONG("FilterTagItems of the clone", FilterTagItems(c, first, TAGFILTER_AND));
+                raw("filtered", c, 4);
+                RefreshTagItemClones(c, src);
+                raw("RefreshTagItemClones of it", c, 4);
+                P_LONG("nothing left", FilterTagItems(c, none, TAGFILTER_AND));
+                raw("filtered", c, 4);
+                RefreshTagItemClones(c, src);
+                raw("RefreshTagItemClones of it", c, 4);
+                P_LONG("FilterTagItems the other way", FilterTagItems(c, first, TAGFILTER_NOT));
+                RefreshTagItemClones(c, src);
+                c[1].ti_Tag = U(77);
+                RefreshTagItemClones(c, src);
+                raw("another tag in the clone", c, 4);
+            }
             FreeTagItems(c);
         }
         c = CloneTagItems(NULL);
