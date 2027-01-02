@@ -2,7 +2,8 @@
  * Probe (Task S4): messages that a program still has when the window's ports go.
  * BGUI opens a window with a port of its own, takes the messages from it, calls
  * ModifyIDCMP(0), gives the window a port that several share, and replies then.
- * The reply goes to the message's mn_ReplyPort, which stays until the window closes.
+ * The reply goes to the message's mn_ReplyPort, which stays until the window closes,
+ * also while WindowPort is NULL.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -63,15 +64,18 @@ static struct Message *message(struct Window *w)
 
 int main(void)
 {
-    struct Window *w;
-    struct Message *m;
+    struct Window *w, *w2;
+    struct Message *m, *m2;
     struct MsgPort *reply, *shared;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 37);
 
     P_SECTION("ModifyIDCMP(0)");
+    w2 = OpenWindowTags(NULL, WA_Left, 240, WA_Top, 40, WA_Width, 100, WA_Height, 60, TAG_END);
     w = open_window();
     m = message(w);
+    ActivateWindow(w2);                 /* and a second message */
+    m2 = message(w);
     reply = m->mn_ReplyPort;
     P_BOOL("mn_ReplyPort is WindowPort", reply == w->WindowPort);
     look("before", reply);
@@ -80,6 +84,9 @@ int main(void)
     P_NULL("WindowPort", w->WindowPort);
     fill();
     look("after", reply);
+    ReplyMsg(m2);
+    Delay(3);
+    look("replied while WindowPort is NULL", reply);
     shared = CreateMsgPort();
     w->UserPort = shared;
     ModifyIDCMP(w, IDCMP_ACTIVEWINDOW | IDCMP_INACTIVEWINDOW);
@@ -92,6 +99,7 @@ int main(void)
     w->UserPort = NULL;
     ModifyIDCMP(w, 0);
     CloseWindow(w);
+    CloseWindow(w2);
     DeleteMsgPort(shared);
     CloseLibrary((struct Library *)IntuitionBase);
     return 0;

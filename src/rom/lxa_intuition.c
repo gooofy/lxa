@@ -550,6 +550,7 @@ static BOOL _ensure_window_idcmp_ports(struct Window *window)
         {
             window->WindowPort = state->idle_port;
             state->idle_port = NULL;
+            _flush_idcmp_port(window->WindowPort);  /* what was replied meanwhile (probe lateportreply) */
             window->MoreFlags |= LXA_WMF_IDCMP_WINDOWPORT_OWNED;
             return TRUE;
         }
