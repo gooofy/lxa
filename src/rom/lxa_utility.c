@@ -552,15 +552,16 @@ static VOID _utility_RefreshTagItemClones ( register struct UtilityBase * Utilit
 
     if (!original)
     {
-        clone->ti_Tag = TAG_DONE;
-        clone->ti_Data = 0;
+        clone->ti_Tag = TAG_DONE;          /* its data stays (probe utility/tags) */
         return;
     }
 
     struct TagItem *ostate = (struct TagItem *)original;
     struct TagItem *otag;
 
-    /* as CloneTagItems() filled it: also tags that a filter made TAG_IGNORE */
+    /* as CloneTagItems() filled it: also tags that a filter made TAG_IGNORE.  The original
+     * has to have as many tags as then, its data only may be others: with more of them this
+     * would write behind the clone. */
     while ((otag = NextTagItem(&ostate)))
         *clone++ = *otag;
 }

@@ -288,6 +288,25 @@ int main(void)
             }
             FreeTagItems(c);
         }
+        {
+            struct TagItem skip[] = {
+                {U(1), 1}, {TAG_SKIP, 1}, {U(2), 2}, {U(3), 3}, {TAG_IGNORE, 0}, {U(4), 4}, {TAG_DONE, 0}
+            };
+
+            c = CloneTagItems(skip);
+            P_NULL("CloneTagItems with TAG_SKIP", c);
+            if (c) {
+                raw("clone", c, 4);
+                skip[0].ti_Data = 11;
+                skip[3].ti_Data = 33;
+                c[1].ti_Tag = TAG_IGNORE;
+                RefreshTagItemClones(c, skip);
+                raw("RefreshTagItemClones with TAG_SKIP", c, 4);
+                RefreshTagItemClones(c, NULL);
+                raw("RefreshTagItemClones from NULL", c, 4);
+                FreeTagItems(c);
+            }
+        }
         c = CloneTagItems(NULL);
         P_NULL("CloneTagItems(NULL)", c);
         if (c) {
