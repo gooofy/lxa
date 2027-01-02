@@ -4,6 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
+- **Several lxa on one computer** each use their own files: the ROM and the system files come from `share/lxa` beside the program. Before, an older lxa in `/usr` or `/usr/local` filled `~/.lxa` with its files for a newer one elsewhere. An installation can be moved to another directory, and a `lxa.rom` in the current directory no longer counts ([doc/building.md](doc/building.md#2-build-and-install) has the order).
 - **SysInfo** works on all its pages, and so does its benchmark. It finds the clock, the AGA chips and the revisions of Ramsey and Gary as on an A4000 (probes `exec/chipids`, `exec/battclock`). It is on the page of [applications](doc/apps.md), rated silver.
 - **battclock.resource**: programs read the time of the host there; what they write counts until lxa ends and never changes the host's clock.
 - Resources and the devices in the ROM have the versions of AmigaOS 3.1, keymap.resource is in the list of resources, an empty floppy drive reports its size, and `SysBase` is in fast memory, at 3.1's address (probes `exec/resourcelist`, `exec/romdevvers`, `dos/emptydrive`, `exec/execbase`).

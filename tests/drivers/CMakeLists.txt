@@ -628,7 +628,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
         add_python_test(cli_clipboard_x11 cli 180 test_clipboard.ClipboardTest)
         add_python_test(cli_clipboard_wayland cli 180 test_clipboard.WaylandTest)
         add_python_test(cli_clipboard_xwayland cli 180 test_clipboard.XwaylandTest)
-        foreach(name hostenv keyboard look pointer release)        # release: tools/release.sh
+        foreach(name hostenv install keyboard look pointer release)        # release: tools/release.sh
             add_python_test(cli_${name} cli 180 test_${name})
         endforeach()
         add_python_test(cli_present cli 180 test_present --but test_present.SlowServerTest)

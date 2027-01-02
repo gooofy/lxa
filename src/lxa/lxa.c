@@ -1,6 +1,5 @@
 #include "lxa_internal.h"
 #include "lxa_cli.h"
-#include "lxa_hostpath.h"
 #include "lxa_memory.h"
 #include "lxa_api.h"
 #include "lxa_vclock.h"
@@ -17,8 +16,6 @@
 #include <sys/select.h>
 #include <unistd.h>
 
-
-#define DEFAULT_ROM_PATH "../rom/lxa.rom"
 
 #define CUSTOM_START 0xdff000
 #define CUSTOM_END   0xdfffff
@@ -697,62 +694,18 @@ void cpu_instr_callback(int pc)
 
 /* Functions used only by main() - excluded from library build */
 #ifndef LXA_LIBRARY_BUILD
-/* Get the directory containing the running binary */
-static bool get_binary_dir(char *buf, size_t buf_size)
-{
-    if (lxa_exe_path(buf, buf_size) < 0)
-        return false;
-    
-    /* Remove the binary name to get the directory */
-    char *last_slash = strrchr(buf, '/');
-    if (last_slash)
-        *last_slash = '\0';
-    
-    return true;
-}
-
-/* Auto-detect ROM path - tries multiple locations like Wine does */
+/* The ROM, when neither -r nor config.ini names one.  (Never one in the current directory:
+ * that may be anybody's.) */
 static const char *auto_detect_rom_path(void)
 {
     static char path[PATH_MAX];
-    static char binary_dir[PATH_MAX];
     struct stat st;
     const char *home = getenv("HOME");
     const char *lxa_prefix = getenv("LXA_PREFIX");
-    bool have_binary_dir = get_binary_dir(binary_dir, sizeof(binary_dir));
-    
-    /* Try paths relative to the binary directory first */
-    if (have_binary_dir)
-    {
-        static char resolved_path[PATH_MAX];
-        const char *rel_to_binary[] = {
-            "../share/lxa/lxa.rom",              /* FHS style: bin/lxa -> ../share/lxa/lxa.rom */
-            "../rom/lxa.rom",                    /* Legacy: bin/lxa -> ../rom/lxa.rom */
-            "../../target/rom/lxa.rom",          /* CMake build: host/bin/lxa -> ../../target/rom/lxa.rom */
-        };
-        
-        for (size_t i = 0; i < sizeof(rel_to_binary)/sizeof(rel_to_binary[0]); i++) {
-            snprintf(path, sizeof(path), "%s/%s", binary_dir, rel_to_binary[i]);
-            if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
-                realpath(path, resolved_path);
-                return resolved_path;
-            }
-        }
-    }
-    
-    /* Try locations relative to current working directory */
-    const char *try_paths[] = {
-        "lxa.rom",                           /* Current directory */
-        "src/rom/lxa.rom",                   /* Project root (dev mode) */
-    };
-    
-    for (size_t i = 0; i < sizeof(try_paths)/sizeof(try_paths[0]); i++) {
-        if (stat(try_paths[i], &st) == 0 && S_ISREG(st.st_mode)) {
-            realpath(try_paths[i], path);
-            return path;
-        }
-    }
-    
+
+    if (vfs_find_rom(path))
+        return path;
+
     /* Try LXA_PREFIX/lxa.rom (if LXA_PREFIX is set) */
     if (lxa_prefix) {
         snprintf(path, sizeof(path), "%s/lxa.rom", lxa_prefix);
@@ -760,7 +713,7 @@ static const char *auto_detect_rom_path(void)
             return path;
         }
     }
-    
+
     /* Try ~/.lxa/lxa.rom */
     if (home) {
         snprintf(path, sizeof(path), "%s/.lxa/lxa.rom", home);
@@ -768,22 +721,10 @@ static const char *auto_detect_rom_path(void)
             return path;
         }
     }
-    
-    /* Try system-wide locations */
-    const char *system_paths[] = {
-        "/usr/local/share/lxa/lxa.rom",
-        "/usr/share/lxa/lxa.rom",
-    };
-    
-    for (size_t i = 0; i < sizeof(system_paths)/sizeof(system_paths[0]); i++) {
-        if (stat(system_paths[i], &st) == 0 && S_ISREG(st.st_mode)) {
-            return system_paths[i];
-        }
-    }
-    
+
     return NULL;
 }
-#endif /* !LXA_LIBRARY_BUILD (get_binary_dir, auto_detect_rom_path) */
+#endif /* !LXA_LIBRARY_BUILD (auto_detect_rom_path) */
 
 void _debug_add_bp (uint32_t addr)
 {

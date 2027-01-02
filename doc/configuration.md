@@ -58,7 +58,7 @@ break_on_exception = 0
 
 **rom_path**
 - Path to lxa ROM file
-- Default: Auto-detected (searches current dir, ~/.lxa/, /usr/share/lxa/)
+- Default: the `lxa.rom` that belongs to the program ([where lxa looks](building.md#2-build-and-install))
 - Example: `rom_path = /opt/lxa/lxa.rom`
 
 **ram_size**
@@ -437,7 +437,7 @@ lxa myprogram
 
 Override system data directory location.
 
-**Default**: Auto-detected (searches /usr/share/lxa/, ../share/lxa/, etc.)
+**Default**: `../share/lxa` beside the program, then the build directory, `/usr/local/share/lxa`, `/usr/share/lxa` ([where lxa looks](building.md#2-build-and-install))
 
 **Usage**:
 ```bash
@@ -446,7 +446,7 @@ lxa myprogram
 ```
 
 **Effect**:
-- ROM searches in `$LXA_DATA_DIR/lxa.rom`
+- The ROM is `$LXA_DATA_DIR/lxa.rom`, if there is one; `-r` and `rom_path` go before it
 - System templates copied from `$LXA_DATA_DIR/System/`
 
 ### PATH
@@ -588,7 +588,7 @@ After an update of lxa the next run replaces the system files in `~/.lxa/System`
 │   ├── Libs/               # Libraries
 │   ├── Devs/               # Devices
 │   └── T/                  # Temporary files
-└── lxa.rom                # ROM file (if not in /usr/share)
+└── lxa.rom                # ROM file, with lxa.rom.map (only if no installation has one)
 ```
 
 ### Default Configuration
@@ -718,11 +718,11 @@ Work = ~/amiga_projects
 
 ### ROM Not Found
 
-**Problem**: "Failed to open lxa.rom"
+**Problem**: "lxa.rom not found"
 
 **Solutions**:
-1. Install system-wide: Copy to `/usr/share/lxa/lxa.rom`
-2. User install: Copy to `~/.lxa/lxa.rom`
+1. Install lxa with `make install`: the ROM is in `share/lxa` beside `bin` then ([building.md](building.md#2-build-and-install))
+2. Copy `lxa.rom` and `lxa.rom.map` to `~/.lxa`; that ROM counts when no installation has one
 3. Specify in config:
    ```ini
    [system]

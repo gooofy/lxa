@@ -79,6 +79,10 @@ const char *vfs_device_of_volume(const char *volume);   /* NULL: not a volume na
  */
 bool vfs_setup_environment(void);
 
+/* Finds the lxa.rom of an installation, the one that has the files of SYS: first;
+ * `path` has PATH_MAX bytes. */
+bool vfs_find_rom(char *path);
+
 /* Is it a device by its name, "serial.device"?  It belongs in DEVS:, then. */
 bool vfs_is_device_name(const char *name);
 

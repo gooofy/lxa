@@ -64,7 +64,6 @@
 
 #include "lxa_memmap.h"
 
-#define DEFAULT_ROM_PATH "../rom/lxa.rom"
 
 #define CUSTOM_START 0xdff000
 #define CUSTOM_END   0xdfffff

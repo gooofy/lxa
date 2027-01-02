@@ -365,16 +365,16 @@ Built-in C: commands with full AmigaDOS template support:
 
 ## Troubleshooting
 
-### "failed to open lxa.rom"
+### "lxa.rom not found"
 
 **Solution**: Specify ROM path:
 ```bash
 lxa -r /path/to/lxa.rom myprogram
 ```
 
-Or install to system location:
+Or install lxa, which puts the ROM where the program finds it ([doc/building.md](doc/building.md#2-build-and-install)):
 ```bash
-sudo cp build/target/rom/lxa.rom /usr/share/lxa/
+make -C build install
 ```
 
 ### Commands not found in Shell

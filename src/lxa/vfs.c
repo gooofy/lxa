@@ -226,76 +226,92 @@ void vfs_reset(void)
     g_nvolnames = -1;
 }
 
-/* Get the installation data directory */
+/* The places where lxa's own files may be, the first one first: where the user says, beside
+ * the program, and only then where another lxa may be installed.  false: there is no n-th. */
+static bool get_place(int n, char *dir)
+{
+    static const char *const beside[] = {
+        "../share/lxa",         /* <prefix>/bin/lxa */
+        "../../target/sys",     /* <build directory>/host/bin/lxa */
+    };
+    const char *named = getenv("LXA_DATA_DIR");
+    const char *fixed = getenv("LXA_TEST_PLACES");      /* tests/cli/test_install.py */
+    char path[PATH_MAX], *slash;
+
+    dir[0] = '\0';
+    if (n == 0) {
+        if (named)
+            snprintf(dir, PATH_MAX, "%s", named);
+        return true;
+    }
+    if (n <= 2) {
+        /* (the program itself, whatever link it was started through) */
+        if (lxa_exe_path(path, sizeof(path)) > 0 && (slash = strrchr(path, '/')) != NULL) {
+            int len = snprintf(slash + 1, sizeof(path) - (size_t)(slash + 1 - path), "%s", beside[n - 1]);
+            if ((size_t)len >= sizeof(path) - (size_t)(slash + 1 - path) || !realpath(path, dir))
+                dir[0] = '\0';
+        }
+        return true;
+    }
+    if (!fixed)
+        fixed = "/usr/local/share/lxa:/usr/share/lxa";
+    for (n -= 3; n > 0 && fixed; n--) {
+        fixed = strchr(fixed, ':');
+        if (fixed)
+            fixed++;
+    }
+    if (!fixed)
+        return false;
+    snprintf(dir, PATH_MAX, "%.*s", (int)strcspn(fixed, ":"), fixed);
+    return true;
+}
+
+/* Get the installation data directory: the first place that has the files of SYS: */
 static const char *get_data_dir(void)
 {
+    char dir[PATH_MAX], path[PATH_MAX];
+
     /* Return cached result if already found */
     if (g_data_dir[0]) return g_data_dir;
-    
-    const char *data_dir = getenv("LXA_DATA_DIR");
-    if (data_dir) {
-        strncpy(g_data_dir, data_dir, PATH_MAX - 1);
-        g_data_dir[PATH_MAX - 1] = '\0';
-        return g_data_dir;
-    }
-    
-    /* Try standard locations */
-    if (access("/usr/share/lxa/System", F_OK) == 0) {
-        strcpy(g_data_dir, "/usr/share/lxa");
-        return g_data_dir;
-    }
-    if (access("/usr/local/share/lxa/System", F_OK) == 0) {
-        strcpy(g_data_dir, "/usr/local/share/lxa");
-        return g_data_dir;
-    }
-    
-    /* Try to find data directory relative to executable */
-    /* lxa binary is typically at: <prefix>/bin/lxa or build/host/bin/lxa */
-    /* sys files are at: <prefix>/share/lxa or build/target/sys */
-    char exe_path[PATH_MAX];
-    long len = lxa_exe_path(exe_path, sizeof(exe_path));
-    if (len > 0) {
-        
-        /* Find the directory containing the executable */
-        char *last_slash = strrchr(exe_path, '/');
-        if (last_slash) {
-            *last_slash = '\0';
-            
-            /* Try ../share/lxa (installed layout: bin/lxa -> share/lxa) */
-            char try_path[PATH_MAX];
-            int n = snprintf(try_path, sizeof(try_path), "%s/../share/lxa/System", exe_path);
-            if (n > 0 && (size_t)n < sizeof(try_path) && access(try_path, F_OK) == 0) {
-                n = snprintf(g_data_dir, sizeof(g_data_dir), "%s/../share/lxa", exe_path);
-                if (n > 0 && (size_t)n < sizeof(g_data_dir)) {
-                    /* Normalize the path */
-                    char *real = realpath(g_data_dir, NULL);
-                    if (real) {
-                        strncpy(g_data_dir, real, PATH_MAX - 1);
-                        g_data_dir[PATH_MAX - 1] = '\0';
-                        free(real);
-                        return g_data_dir;
-                    }
-                }
-            }
-            
-            /* Try ../../target/sys (build layout: build/host/bin/lxa -> build/target/sys) */
-            n = snprintf(try_path, sizeof(try_path), "%s/../../target/sys/System", exe_path);
-            if (n > 0 && (size_t)n < sizeof(try_path) && access(try_path, F_OK) == 0) {
-                n = snprintf(g_data_dir, sizeof(g_data_dir), "%s/../../target/sys", exe_path);
-                if (n > 0 && (size_t)n < sizeof(g_data_dir)) {
-                    char *real = realpath(g_data_dir, NULL);
-                    if (real) {
-                        strncpy(g_data_dir, real, PATH_MAX - 1);
-                        g_data_dir[PATH_MAX - 1] = '\0';
-                        free(real);
-                        return g_data_dir;
-                    }
-                }
-            }
+
+    for (int n = 0; get_place(n, dir); n++) {
+        int len = snprintf(path, sizeof(path), "%s/System", dir);
+        if (!dir[0] || (size_t)len >= sizeof(path))
+            continue;
+        /* what the user names counts unseen */
+        if (n == 0 || access(path, F_OK) == 0) {
+            strcpy(g_data_dir, dir);
+            return g_data_dir;
         }
     }
-    
     return NULL;
+}
+
+static bool find_rom_in(const char *dir, char *path)
+{
+    static const char *const names[] = {"lxa.rom", "../rom/lxa.rom"};       /* installed, in the build directory */
+    char name[PATH_MAX];
+    struct stat st;
+
+    for (int i = 0; dir && dir[0] && i < 2; i++) {
+        int len = snprintf(name, sizeof(name), "%s/%s", dir, names[i]);
+        if ((size_t)len < sizeof(name) && stat(name, &st) == 0 && S_ISREG(st.st_mode) && realpath(name, path))
+            return true;
+    }
+    return false;
+}
+
+bool vfs_find_rom(char *path)
+{
+    char dir[PATH_MAX];
+
+    /* the ROM and the files of SYS: are made for each other */
+    if (find_rom_in(get_data_dir(), path))
+        return true;
+    for (int n = 0; get_place(n, dir); n++)
+        if (find_rom_in(dir, path))
+            return true;
+    return false;
 }
 
 void vfs_init(void) {
