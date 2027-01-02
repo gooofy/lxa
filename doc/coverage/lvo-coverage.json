@@ -185,22 +185,22 @@
   "lib": "battclock",
   "lvo": -6,
   "function": "ResetBattClock",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "battclock_ResetBattClock",
+  "status": "tested"
  },
  {
   "lib": "battclock",
   "lvo": -12,
   "function": "ReadBattClock",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "battclock_ReadBattClock",
+  "status": "tested"
  },
  {
   "lib": "battclock",
   "lvo": -18,
   "function": "WriteBattClock",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "battclock_WriteBattClock",
+  "status": "tested"
  },
  {
   "lib": "battmem",
@@ -388,29 +388,29 @@
   "lib": "cia",
   "lvo": -6,
   "function": "__AddICRVector",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "cia_AddICRVector",
+  "status": "tested"
  },
  {
   "lib": "cia",
   "lvo": -12,
   "function": "__RemICRVector",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "cia_RemICRVector",
+  "status": "tested"
  },
  {
   "lib": "cia",
   "lvo": -18,
   "function": "__AbleICR",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "cia_AbleICR",
+  "status": "tested"
  },
  {
   "lib": "cia",
   "lvo": -24,
   "function": "__SetICR",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "cia_SetICR",
+  "status": "tested"
  },
  {
   "lib": "colorwheel",
@@ -669,49 +669,49 @@
   "lvo": -72,
   "function": "AddDTObject",
   "symbol": "datatypes_AddDTObject",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -78,
   "function": "RefreshDTObjectA",
   "symbol": "datatypes_RefreshDTObjectA",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -84,
   "function": "DoAsyncLayout",
   "symbol": "datatypes_DoAsyncLayout",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -90,
   "function": "DoDTMethodA",
   "symbol": "datatypes_DoDTMethodA",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -96,
   "function": "RemoveDTObject",
   "symbol": "datatypes_RemoveDTObject",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -102,
   "function": "GetDTMethods",
   "symbol": "datatypes_GetDTMethods",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
   "lvo": -108,
   "function": "GetDTTriggerMethods",
   "symbol": "datatypes_GetDTTriggerMethods",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "datatypes",
@@ -787,43 +787,43 @@
   "lib": "disk",
   "lvo": -6,
   "function": "AllocUnit",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_AllocUnit",
+  "status": "tested"
  },
  {
   "lib": "disk",
   "lvo": -12,
   "function": "FreeUnit",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_FreeUnit",
+  "status": "tested"
  },
  {
   "lib": "disk",
   "lvo": -18,
   "function": "GetUnit",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_GetUnit",
+  "status": "tested"
  },
  {
   "lib": "disk",
   "lvo": -24,
   "function": "GiveUnit",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_GiveUnit",
+  "status": "tested"
  },
  {
   "lib": "disk",
   "lvo": -30,
   "function": "GetUnitID",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_GetUnitID",
+  "status": "tested"
  },
  {
   "lib": "disk",
   "lvo": -36,
   "function": "ReadUnitID",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "disk_ReadUnitID",
+  "status": "tested"
  },
  {
   "lib": "diskfont",
@@ -1178,7 +1178,7 @@
  {
   "lib": "dos",
   "lvo": -240,
-  "function": "DoPkt4/DoPkt1/DoPkt/DoPkt3/DoPkt2/DoPkt0",
+  "function": "DoPkt0/DoPkt2/DoPkt4/DoPkt/DoPkt3/DoPkt1",
   "symbol": "dos_DoPkt",
   "status": "tested"
  },
@@ -1670,7 +1670,7 @@
   "lvo": -666,
   "function": "AttemptLockDosList",
   "symbol": "dos_AttemptLockDosList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "dos",
@@ -1787,7 +1787,7 @@
  {
   "lib": "dos",
   "lvo": -768,
-  "function": "NewLoadSegTagList/NewLoadSeg",
+  "function": "NewLoadSeg/NewLoadSegTagList",
   "symbol": "dos_NewLoadSeg",
   "status": "tested"
  },
@@ -2167,7 +2167,7 @@
   "lvo": -144,
   "function": "SetSR",
   "symbol": "exec_SetSR",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "exec",
@@ -2277,14 +2277,14 @@
  {
   "lib": "exec",
   "lvo": -240,
-  "function": "AddHead/AddHeadMinList",
+  "function": "AddHeadMinList/AddHead",
   "symbol": "exec_AddHead",
   "status": "tested"
  },
  {
   "lib": "exec",
   "lvo": -246,
-  "function": "AddTail/AddTailMinList",
+  "function": "AddTailMinList/AddTail",
   "symbol": "exec_AddTail",
   "status": "tested"
  },
@@ -2305,7 +2305,7 @@
  {
   "lib": "exec",
   "lvo": -264,
-  "function": "RemTailMinList/RemTail",
+  "function": "RemTail/RemTailMinList",
   "symbol": "exec_RemTail",
   "status": "tested"
  },
@@ -2699,7 +2699,7 @@
   "lvo": -618,
   "function": "AddMemList",
   "symbol": "exec_AddMemList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "exec",
@@ -4239,7 +4239,7 @@
   "lvo": -990,
   "function": "SetMaxPen",
   "symbol": "graphics_SetMaxPen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "graphics",
@@ -4449,7 +4449,7 @@
   "lvo": -180,
   "function": "GetIconTagList",
   "symbol": "icon_GetIconTagList",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "icon",
@@ -5366,7 +5366,7 @@
   "lvo": -540,
   "function": "SetDefaultPubScreen",
   "symbol": "intuition_SetDefaultPubScreen",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "intuition",
@@ -5898,7 +5898,7 @@
   "lvo": -210,
   "function": "SortLayerCR",
   "symbol": "layers_SortLayerCR",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "layers",
@@ -6367,14 +6367,14 @@
   "lvo": -90,
   "function": "IEEEDPFloor",
   "symbol": "mathieeedoubbas_IEEEDPFloor",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "mathieeedoubbas",
   "lvo": -96,
   "function": "IEEEDPCeil",
   "symbol": "mathieeedoubbas_IEEEDPCeil",
-  "status": "untested"
+  "status": "tested"
  },
  {
   "lib": "mathieeedoubtrans",
@@ -6583,120 +6583,120 @@
   "lib": "mathieeesingtrans",
   "lvo": -30,
   "function": "IEEESPAtan",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPAtan",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -36,
   "function": "IEEESPSin",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPSin",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -42,
   "function": "IEEESPCos",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPCos",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -48,
   "function": "IEEESPTan",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPTan",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -54,
   "function": "IEEESPSincos",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPSincos",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -60,
   "function": "IEEESPSinh",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPSinh",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -66,
   "function": "IEEESPCosh",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPCosh",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -72,
   "function": "IEEESPTanh",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPTanh",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -78,
   "function": "IEEESPExp",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPExp",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -84,
   "function": "IEEESPLog",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPLog",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -90,
   "function": "IEEESPPow",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPPow",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -96,
   "function": "IEEESPSqrt",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPSqrt",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -102,
   "function": "IEEESPTieee",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPTieee",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -108,
   "function": "IEEESPFieee",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPFieee",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -114,
   "function": "IEEESPAsin",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPAsin",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -120,
   "function": "IEEESPAcos",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPAcos",
+  "status": "tested"
  },
  {
   "lib": "mathieeesingtrans",
   "lvo": -126,
   "function": "IEEESPLog10",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "mathieeesingtrans_IEEESPLog10",
+  "status": "tested"
  },
  {
   "lib": "mathtrans",
@@ -6821,15 +6821,15 @@
   "lib": "misc",
   "lvo": -6,
   "function": "AllocMiscResource",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "misc_AllocMiscResource",
+  "status": "tested"
  },
  {
   "lib": "misc",
   "lvo": -12,
   "function": "FreeMiscResource",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "misc_FreeMiscResource",
+  "status": "tested"
  },
  {
   "lib": "nonvolatile",
@@ -6884,22 +6884,22 @@
   "lib": "potgo",
   "lvo": -6,
   "function": "AllocPotBits",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "potgo_AllocPotBits",
+  "status": "tested"
  },
  {
   "lib": "potgo",
   "lvo": -12,
   "function": "FreePotBits",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "potgo_FreePotBits",
+  "status": "tested"
  },
  {
   "lib": "potgo",
   "lvo": -18,
   "function": "WritePotgo",
-  "symbol": "",
-  "status": "no ROM symbol"
+  "symbol": "potgo_WritePotgo",
+  "status": "tested"
  },
  {
   "lib": "ramdrive",
