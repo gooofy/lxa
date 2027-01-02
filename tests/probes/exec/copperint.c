@@ -67,21 +67,44 @@ static void frames(LONG n)
         WaitTOF();
 }
 
+static LONG blanks;
+void blank_c(void);
+__attribute__((used)) void blank_c(void)
+{
+    blanks++;
+}
+SERVER(blank_server, blank_c);
+
 /* the hits of 50 frames as hits per frame, and whether none is missing: a copper
- * that interrupts in every second frame only would still round to 1 */
+ * that interrupts in every second frame only would still round to 1.  Frames are
+ * counted as vertical blanks: of two that come close together (see above) WaitTOF()
+ * tells once, and the copper runs for each. */
 static void per_frame(const char *label)
 {
-    LONG n, per;
+    static struct Interrupt blank;
+    LONG n, per, all;
 
+    blank.is_Node.ln_Type = NT_INTERRUPT;
+    blank.is_Code = (VOID (*)())blank_server;
+    AddIntServer(INTB_VERTB, &blank);
     frames(2);
+    Disable();
     g_seen[0].hits = 0;
+    blanks = 0;
+    Enable();
     frames(FRAMES);
+    Disable();
     n = g_seen[0].hits;
-    per = (n + FRAMES / 2) / FRAMES;
+    all = blanks;
+    Enable();
+    RemIntServer(INTB_VERTB, &blank);
+    per = (n + all / 2) / all;
     P_LONG(label, per);
-    P_LONG("  within 2", n >= per * FRAMES - 2 && n <= per * FRAMES + 2);
-    if (n < per * FRAMES - 2 || n > per * FRAMES + 2)
+    P_LONG("  within 2", n >= per * all - 2 && n <= per * all + 2);
+    if (n < per * all - 2 || n > per * all + 2) {
         P_LONG("  counted", n);
+        P_LONG("  vertical blanks", all);
+    }
 }
 
 int main(void)
