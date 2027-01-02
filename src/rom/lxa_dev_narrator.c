@@ -365,6 +365,12 @@ static struct Library * __g_lxa_narrator_InitDev(register struct Library *dev __
     struct NarratorBase *narratorbase = (struct NarratorBase *)dev;
 
     SysBase = sysb;
+    /* it drives no hardware: elsewhere the system's own has to do it */
+    if (!disklib_in_lxa())
+    {
+        disklib_free_base(dev);
+        return NULL;
+    }
 
     narratorbase->nb_SegList = seglist;
     narratorbase->nb_Units = NULL;

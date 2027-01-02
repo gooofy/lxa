@@ -157,6 +157,7 @@ char *strcat(char *dest, const char *src);
 /* disk libraries only: sys/Libs/disklib_support.c */
 void            disklib_free_base    (struct Library *lib);
 BOOL            disklib_begin_expunge(struct Library *lib);
+BOOL            disklib_in_lxa(void);
 
 void            U_hexdump        (int lvl, void *mem, unsigned int len);
 void            U_getSysTime     (struct timeval *tv);

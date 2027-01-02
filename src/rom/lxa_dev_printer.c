@@ -287,6 +287,12 @@ static struct Library * __g_lxa_printer_InitDev(register struct Library *dev __a
     struct PrinterBase *printerbase = (struct PrinterBase *)dev;
 
     SysBase = sysb;
+    /* it drives no hardware: elsewhere the system's own has to do it */
+    if (!disklib_in_lxa())
+    {
+        disklib_free_base(dev);
+        return NULL;
+    }
 
     printerbase->pb_SegList = seglist;
     printerbase->pb_Units = NULL;

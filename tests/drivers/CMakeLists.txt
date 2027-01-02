@@ -608,7 +608,7 @@ if(BUILD_GTESTS AND GTEST_FOUND)
 
         # Phase 212: Python RDD tooling (pylxa bindings, snapshot bundles)
         add_python_test(rdd_python rdd 300 --but test_artwork --but test_alib --but test_long_run
-            --but test_starter_scenarios --but test_savelook)
+            --but test_starter_scenarios --but test_savelook --but test_disklibs)
         # the longest tests of that directory, apart
         add_python_test(rdd_artwork rdd 300 test_artwork)
         add_python_test(rdd_long_run rdd 300 test_alib test_long_run)
@@ -620,6 +620,9 @@ if(BUILD_GTESTS AND GTEST_FOUND)
             string(TOLOWER ${system} name)
             add_python_test(rdd_savelook_${name} rdd 300 -v test_savelook.On${system})
         endforeach()
+
+        # Task O2: lxa's disk libraries outside of lxa
+        add_python_test(rdd_disklibs rdd 300 test_disklibs)
 
         # Phase 276: lxa on the command line (stdout, stderr, exit code)
         foreach(part RANGE 1 5)

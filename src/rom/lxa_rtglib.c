@@ -23,23 +23,7 @@ struct IntuitionBase *IntuitionBase = NULL;
 struct Library *LayersBase = NULL;
 struct Library *UtilityBase = NULL;
 
-ULONG emucall5(ULONG func, ULONG param1, ULONG param2, ULONG param3, ULONG param4, ULONG param5)
-{
-    ULONG res;
-    asm volatile( "move.l    %1, d0\n\t"
-         "move.l    %2, d1\n\t"
-         "move.l    %3, d2\n\t"
-         "move.l    %4, d3\n\t"
-         "move.l    %5, d4\n\t"
-         "move.l    %6, d5\n\t"
-         EMU_CALL_INSTR "\n\t"
-         "move.l    d0, %0\n"
-        : "=r" (res)
-        : "r" (func), "r" (param1), "r" (param2), "r" (param3), "r" (param4), "r" (param5)
-        : "cc", "memory", "d0", "d1", "d2", "d3", "d4", "d5"   /* the host reads and writes memory */
-        );
-    return res;
-}
+ULONG emucall5(ULONG func, ULONG param1, ULONG param2, ULONG param3, ULONG param4, ULONG param5);  /* disklib_support.c */
 
 ULONG rtgl_call(ULONG op, ULONG a, ULONG b, ULONG c, ULONG d)
 {

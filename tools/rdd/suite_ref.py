@@ -321,8 +321,9 @@ def chunks_of(todo, size):
     return [[p] for p in alone] + [todo[i:i + size] for i in range(0, len(todo), size)]
 
 
-def run_ref_chunk(chunk, timeout_ms, profile="aga"):
-    """Run a list of programs on one reference instance -> {name: result}."""
+def run_ref_chunk(chunk, timeout_ms, profile="aga", overlays=()):
+    """Run a list of programs on one reference instance -> {name: result}.
+    overlays: "HOSTDIR=SYSPATH", files that replace those of the system."""
     results = {}
     todo = list(chunk)
     while todo:
@@ -337,6 +338,8 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
             host = todo[0]["host"]
             tests_dir = host[:host.rindex("/Tests/")] + "/Tests"
             boot = [REFCTL, "boot", "--id", str(inst), "--profile", profile, "--overlay", "%s=Tests" % tests_dir]
+            for overlay in overlays:
+                boot += ["--overlay", overlay]
             if todo[0].get("before"):       # alone in its chunk
                 boot += ["--overlay", "%s=S" % before_overlay(todo[0], exch, profile)]
             r = subprocess.run(boot, capture_output=True, text=True)
@@ -395,7 +398,10 @@ def run_ref_chunk(chunk, timeout_ms, profile="aga"):
                         res["error"] = str(e)
                 res["seconds"] = round(time.time() - t0, 2)
                 op = os.path.join(exch, outf)
-                res["stdout"] = open(op, encoding="latin-1").read() if os.path.exists(op) else ""
+                res["stdout"] = ""
+                if os.path.exists(op):
+                    with open(op, encoding="latin-1") as f:
+                        res["stdout"] = f.read()
                 results[p["name"]] = res
                 todo.pop(0)
                 if res["status"] != "exit":

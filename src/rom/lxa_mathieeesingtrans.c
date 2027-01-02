@@ -37,12 +37,18 @@ static BPTR g_seglist = 0;
 
 BOOL disklib_begin_expunge(struct Library *lib);
 void disklib_free_base(struct Library *lib);
+BOOL disklib_in_lxa(void);
 
 struct Library * __g_lxa_mathieeesingtrans_InitLib(register struct Library  *lib     __asm("d0"),
                                                    register BPTR             seglist __asm("a0"),
                                                    register struct ExecBase *sysb    __asm("a6"))
 {
     SysBase = sysb;
+    if (!disklib_in_lxa())      /* the host calculates (TRANS() below) */
+    {
+        disklib_free_base(lib);
+        return NULL;
+    }
     g_seglist = seglist;
     return lib;
 }

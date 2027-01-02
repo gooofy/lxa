@@ -37,22 +37,51 @@ __stdargs void __assert_func(const char *file_name, int line_number, const char 
     }
 }
 
+/* Does this library run on lxa?  Looked up once: lxa's ROM has a RomTag that no other
+ * system has. */
+BOOL disklib_in_lxa(void)
+{
+    static BYTE known = 0;
+
+    if (!known)
+    {
+        struct ExecBase *SysBase = *(struct ExecBase * volatile *)4;
+
+        known = FindResident((CONST_STRPTR)LXA_ROMTAG_NAME) ? 1 : -1;
+    }
+    return known > 0;
+}
+
+/*
+ * ULONG emucall5(ULONG func, ULONG param1, ..., ULONG param5): the only host call of a
+ * library or device on disk (but for mathieeesingtrans.library, which refuses to be opened
+ * elsewhere).  Outside of lxa it does nothing and returns 0, so LXA_UNIMPLEMENTED() is
+ * nothing there and the function goes on as on lxa.  tests/rdd/test_disklibs.py looks for
+ * the instructions from bne.s to the call.
+ */
+ULONG emucall5(ULONG func, ULONG param1, ULONG param2, ULONG param3, ULONG param4, ULONG param5);
+asm(
+"   .text                                           \n"
+"   .even                                           \n"
+"   .globl _emucall5                                \n"
+"_emucall5:                                         \n"
+"   movem.l d2-d5, -(sp)                            \n"
+"   jsr     _disklib_in_lxa                         \n"
+"   tst.w   d0                                      \n"
+"   movem.l 20(sp), d0-d5                           \n"    /* leaves the flags */
+"   bne.s   1f                                      \n"
+"   moveq   #0, d0                                  \n"
+"   bra.s   2f                                      \n"
+"1: " EMU_CALL_INSTR "                              \n"
+"2: movem.l (sp)+, d2-d5                            \n"
+"   rts                                             \n"
+);
+
 /* Phase 203: disk libraries report stubs through the same EMU_CALL as the
  * ROM (LXA_UNIMPLEMENTED in util.h), so stub telemetry covers them too. */
 ULONG emucall3(ULONG func, ULONG param1, ULONG param2, ULONG param3)
 {
-    ULONG res;
-    asm volatile( "move.l    %1, d0\n\t"
-         "move.l    %2, d1\n\t"
-         "move.l    %3, d2\n\t"
-         "move.l    %4, d3\n\t"
-         EMU_CALL_INSTR "\n\t"
-         "move.l    d0, %0\n"
-        : "=r" (res)
-        : "r" (func), "r" (param1), "r" (param2), "r" (param3)
-        : "cc", "d0", "d1", "d2", "d3"
-        );
-    return res;
+    return emucall5(func, param1, param2, param3, 0, 0);
 }
 
 ULONG emucall0(ULONG func)

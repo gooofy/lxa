@@ -12,7 +12,12 @@
  * number of a call in D0, a runaway one for instance, makes that call instead of
  * taking the exception; EMU_CALL_STOP ends lxa then without a word.  With any other
  * number in D0 it is an illegal instruction.
+ *
+ * lxa's libraries and devices on disk may be used on another system (an Amiga, a free
+ * Kickstart).  They look for the RomTag with this name, which only lxa's ROM has, and
+ * make no call without it: disklib_in_lxa() in sys/Libs/disklib_support.c.
  */
+#define LXA_ROMTAG_NAME        "lxa.rom"
 #define EMU_CALL_OPCODE        0x4afb
 #define EMU_CALL_INSTR         ".short 0x4afb"
 

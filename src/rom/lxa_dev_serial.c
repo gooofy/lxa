@@ -378,6 +378,12 @@ static struct Library * __g_lxa_serial_InitDev(register struct Library *dev __as
     LONG error;
 
     SysBase = sysb;
+    /* it drives no hardware: elsewhere the system's own has to do it */
+    if (!disklib_in_lxa())
+    {
+        disklib_free_base(dev);
+        return NULL;
+    }
 
     serialbase->sb_SegList = seglist;
     serialbase->sb_Units = NULL;

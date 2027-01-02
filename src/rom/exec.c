@@ -1012,7 +1012,7 @@ static void exec_finish_interrupt_dispatch(struct Interrupt *interrupt)
         interrupt->is_Node.ln_Type = NT_INTERRUPT;
 }
 
-static struct Resident *g_ResidentModules[27];
+static struct Resident *g_ResidentModules[28];
 
 /* exec's own RomTag: FindResident("exec.library") finds it on AmigaOS
  * (reference-verified, Tests/Probes/exec/libraries).  rt_Flags 0: lxa
@@ -1021,6 +1021,13 @@ static const char g_exec_idstring[] = "exec 40.10 (15.7.93)\r\n";
 static const struct Resident g_exec_romtag = {
     RTC_MATCHWORD, (struct Resident *)&g_exec_romtag, (APTR)(&g_exec_romtag + 1),
     0, 40, NT_LIBRARY, 105, (char *)"exec.library", (char *)g_exec_idstring, NULL
+};
+
+/* By this lxa's libraries and devices on disk know that they run on lxa
+ * (disklib_in_lxa()); nothing starts it. */
+static const struct Resident g_lxa_romtag = {
+    RTC_MATCHWORD, (struct Resident *)&g_lxa_romtag, (APTR)(&g_lxa_romtag + 1),
+    0, 0, NT_UNKNOWN, 0, (char *)LXA_ROMTAG_NAME, NULL, NULL
 };
 
 /* exec.library's standard library vectors (Open/Close/Expunge/Reserved) */
@@ -7174,7 +7181,8 @@ void exec_coldstart (void)
     g_ResidentModules[23] = __lxa_ramdrive_ROMTag;
     g_ResidentModules[24] = __lxa_scsi_ROMTag;
     g_ResidentModules[25] = __lxa_trackdisk_ROMTag;
-    g_ResidentModules[26] = NULL;
+    g_ResidentModules[26] = (struct Resident *)&g_lxa_romtag;
+    g_ResidentModules[27] = NULL;
 
     SysBase->ResModules = g_ResidentModules;
     NEWLIST (&g_loads);

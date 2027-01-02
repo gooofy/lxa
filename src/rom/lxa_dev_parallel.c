@@ -347,6 +347,12 @@ static struct Library * __g_lxa_parallel_InitDev(register struct Library *dev __
     struct ParallelBase *parallelbase = (struct ParallelBase *)dev;
 
     SysBase = sysb;
+    /* it drives no hardware: elsewhere the system's own has to do it */
+    if (!disklib_in_lxa())
+    {
+        disklib_free_base(dev);
+        return NULL;
+    }
 
     parallelbase->pb_SegList = seglist;
     parallelbase->pb_Units = NULL;
