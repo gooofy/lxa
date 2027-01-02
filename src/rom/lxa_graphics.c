@@ -3375,6 +3375,8 @@ static LONG _graphics_SetFont ( register struct GfxBase * GfxBase __asm("a6"),
     rp->TxWidth = textFont->tf_XSize;
     rp->TxHeight = textFont->tf_YSize;
     rp->TxBaseline = textFont->tf_Baseline;
+    /* the style goes, TxFlags and TxSpacing stay (AmigaOS 3.1, probe graphics/setfont) */
+    rp->AlgoStyle = 0;
 
     return 1;  /* Success */
 }

@@ -1,0 +1,11 @@
+topaz 8: style 0x00 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+SetSoftStyle() bold, italic: style 0x06 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+SetFont() the same: style 0x00 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+SetFont() topaz 9: style 0x00 flags 0x40 spacing 2 size 10x9,6 pens 3,2 mode 0 at 7,9
+SetFont() a bold one: style 0x00 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+AskSoftStyle() = 0xfffffffd
+SetSoftStyle() plain = 0x00000002
+then: style 0x00 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+SetSoftStyle() italic = 0x00000006
+then: style 0x04 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9
+RPTAG_Font topaz 8: style 0x00 flags 0x40 spacing 2 size 8x8,6 pens 3,2 mode 0 at 7,9

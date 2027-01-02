@@ -1,0 +1,4 @@
+bytes in a block = 512
+the free bytes are a positive LONG = TRUE
+no more is used than there is = TRUE
+some is free = TRUE
