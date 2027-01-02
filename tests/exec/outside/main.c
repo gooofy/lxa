@@ -3,6 +3,9 @@
  * the reserved vector of the libraries.  On lxa all of them open; on another system those
  * that are nothing without lxa refuse, and no other makes a call to lxa's host, which is
  * an illegal instruction there (tests/rdd/test_disklibs.py).
+ *
+ * Outside USERDATA gives input.device's task a tc_UserData for good, as another Kickstart
+ * may have one: it tells nothing about what the task does.
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
@@ -38,6 +41,11 @@ int main(int argc, char **argv)
 
     if (!io)
         return 20;
+    if (argc == 2 && !strcmp(argv[1], "USERDATA")) {
+        FindTask((STRPTR)"input.device")->tc_UserData = SysBase;
+        PutStr((STRPTR)"set\n");
+        return 0;
+    }
     for (i = 1; i < argc; i++) {
         const char *result = "refuses";
         ULONG args[2];

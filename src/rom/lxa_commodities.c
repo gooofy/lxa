@@ -146,6 +146,7 @@ struct CommoditiesBase
     struct MsgPort    cx_ReplyPort;     /* replied CxMsgs, reused */
     struct Interrupt  cx_Handler;
     struct IOStdReq   cx_Input;         /* input.device, open */
+    ULONG             cx_IdleWait;      /* see cx_input_works(); 0: not known */
     UBYTE             cx_Busy;
     UBYTE             cx_Gen;
     struct MinList    cx_EvFree;
@@ -967,6 +968,8 @@ static void cx_input_command(struct CommoditiesBase *cb, UWORD command, APTR dat
  * the next event (probe commodities/onehandler).  Expunge removes it. */
 static BOOL cx_install_handler(struct CommoditiesBase *cb)
 {
+    struct Task *input = FindTask((CONST_STRPTR)"input.device");
+
     if (OpenDevice((CONST_STRPTR)"input.device", 0, (struct IORequest *)&cb->cx_Input, 0))
         return FALSE;
 
@@ -976,7 +979,43 @@ static BOOL cx_install_handler(struct CommoditiesBase *cb)
     cb->cx_Handler.is_Data = cb;
     cb->cx_Handler.is_Code = (VOID (*)())cx_input_handler;
     cx_input_command(cb, IND_ADDHANDLER, &cb->cx_Handler, 0);
+
+    /* it has just done a command, so this is what it waits for when it has no work */
+    Disable();
+    if (input && input->tc_State == TS_WAIT)
+        cb->cx_IdleWait = input->tc_SigWait;
+    Enable();
     return TRUE;
+}
+
+/*
+ * Does input.device's task work?  It may be in our handler, about to go on from it to
+ * the next one, or in a later handler that reads events we made; or it is the one that
+ * asks.  Called under Forbid().
+ *
+ * lxa's input.device does commands in the caller's task, so IND_REMHANDLER does not wait
+ * for a handler.  There the task's tc_UserData tells (_input_device_task()), which means
+ * nothing on any other system.
+ *
+ * Elsewhere, on 3.1 and OpenKick, the task itself does the commands, and none while
+ * handlers run: when IND_REMHANDLER has returned, nothing of ours is in use.  But the
+ * caller of AllocMem() should not wait for a handler, which may wait for something that
+ * the caller has.  So the task has to wait for the signals of its own loop: a handler
+ * that waits does so for others.  Without that the library stays, until the next time.
+ */
+static BOOL cx_input_works(struct CommoditiesBase *cb)
+{
+    struct Task *input = FindTask((CONST_STRPTR)"input.device");
+    BOOL idle;
+
+    if (!input)
+        return FALSE;
+    if (disklib_in_lxa())
+        return input->tc_UserData != NULL;
+    Disable();
+    idle = input->tc_State == TS_WAIT && input->tc_SigWait == cb->cx_IdleWait;
+    Enable();
+    return !idle;
 }
 
 static void cx_free_events(struct List *list)
@@ -1136,13 +1175,11 @@ BPTR __g_lxa_commodities_ExpungeLib ( register struct CommoditiesBase *cxb __asm
 {
     BPTR seglist = cxb->SegList;
     struct Message *msg;
-    struct Task *input = FindTask((CONST_STRPTR)"input.device");
     WORD i;
 
-    /* input.device's task works: it may be in our handler, about to go on
-     * from it to the next one, or in a later handler that reads events we
-     * made (probe commodities/flushevents).  Or a program left its broker. */
-    if ((input && input->tc_UserData) || cxb->cx_Brokers.lh_Head->ln_Succ)
+    /* input.device's task may use what would go (probe commodities/flushevents),
+     * or a program left its broker */
+    if (cx_input_works(cxb) || cxb->cx_Brokers.lh_Head->ln_Succ)
     {
         cxb->lib.lib_Flags |= LIBF_DELEXP;
         return 0;

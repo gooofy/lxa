@@ -122,6 +122,17 @@ class OnTheReference(unittest.TestCase):
     def run_there(self, programs):
         return suite_ref.run_ref_chunk(programs, 30000, overlays=self.overlays)
 
+    def check_probes(self, names, before=()):
+        programs = [self.programs["Tests/Probes/" + n] for n in names]
+        results = self.run_there([*before, *programs])
+        for p in programs:
+            with self.subTest(p["name"]):
+                r = results.get(p["name"], {"status": "not run", "stdout": ""})
+                with open(p["expected"], encoding="latin-1") as f:
+                    expected = suite_ref.normalise(f.read(), p.get("probe"))
+                self.assertEqual(r["status"], "exit", r.get("error"))
+                self.assertEqual(suite_ref.normalise(r["stdout"], p.get("probe")), expected)
+
     def test_those_that_need_lxa_refuse_and_the_others_open(self):
         # a machine for each: an illegal instruction ends it
         p = dict(self.programs["Tests/Probes/exec/disklibs"], name=OUTSIDE)
@@ -131,19 +142,14 @@ class OnTheReference(unittest.TestCase):
             self.assertEqual((r["status"], r["stdout"]),
                              ("exit", wanted(names, []) if names is OPEN else wanted([], names)))
 
+    def test_commodities_goes_whatever_the_user_data_of_input_device_is(self):
+        """OpenKick's input.device has a tc_UserData all the time, 3.1's has none."""
+        names = ["commodities/flushevents", "exec/disklibs"]
+        self.check_probes(names, [dict(self.programs["Tests/Probes/exec/disklibs"], name=OUTSIDE, args="USERDATA")])
+
 
 def add_probes(number, names):
-    def test(self):
-        programs = [self.programs["Tests/Probes/" + n] for n in names]
-        results = self.run_there(programs)
-        for p in programs:
-            with self.subTest(p["name"]):
-                r = results.get(p["name"], {"status": "not run", "stdout": ""})
-                with open(p["expected"], encoding="latin-1") as f:
-                    expected = suite_ref.normalise(f.read(), p.get("probe"))
-                self.assertEqual(r["status"], "exit", r.get("error"))
-                self.assertEqual(suite_ref.normalise(r["stdout"], p.get("probe")), expected)
-    setattr(OnTheReference, "test_probes_%d" % number, test)
+    setattr(OnTheReference, "test_probes_%d" % number, lambda self: self.check_probes(names))
 
 
 for number, names in enumerate(PROBES, 1):

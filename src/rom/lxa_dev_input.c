@@ -353,7 +353,8 @@ static void input_timer_event(void)
  *
  * tc_UserData is not NULL while the task works, i.e. while it may be in a
  * handler or hold events that handlers returned: commodities.library is
- * not expunged then.
+ * not expunged then.  That is between the two of lxa; on other systems it
+ * looks at something else (cx_input_works()).
  */
 #define INPUT_SIGB_VBLANK  16   /* a VBlank: process input, the timer event */
 #define INPUT_SIGB_WRITE   18   /* IND_WRITEEVENT requests are queued */
