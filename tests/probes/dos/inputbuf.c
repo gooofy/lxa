@@ -6,11 +6,19 @@
  * - what the calls of dos.library do to the three fields;
  * - who reads a text that a program has put there;
  * - a command's arguments in it, and what is there after the command: with
- *   RunCommand(), System(), Execute() and CreateNewProc().
+ *   RunCommand(), System(), Execute() and CreateNewProc();
+ * - several processes with arguments in one handle, and commands in commands.
  * Not here: a buffer of the caller's with less than 196 bytes, or one that is
  * not at a longword.  3.1 takes it for one of 196 bytes at a longword and writes
- * outside of it; lxa does not.  Nor output that waits in the handle that is
- * Input() when a command starts, which 3.1 loses.
+ * outside of it; lxa does not.  Nor these, which tests/dos/sharedhandle has:
+ * - output that waits in the handle that is Input() when a command or a process with
+ *   arguments starts: 3.1 loses it, lxa writes it first;
+ * - Flush() of what is written into the handle while arguments are in it: 3.1 loses
+ *   that, too; lxa writes it;
+ * - what is in the handle when processes with arguments in it have not ended in the
+ *   opposite order in which they started: 3.1 puts a buffer back that has been freed;
+ * - a command that closes its Input(): 3.1 hangs;
+ * - fh_Pos below 0 while output waits: 3.1 writes before the buffer.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -27,6 +35,7 @@ extern struct ExecBase *SysBase;
 
 #define F  "T:lxaprobe_inputbuf"
 #define F2 "T:lxaprobe_inputbuf2"
+#define F3 "T:lxaprobe_inputbuf3"
 #define TEN "0123456789"
 #define FH(fh) ((struct FileHandle *)BADDR(fh))
 
@@ -548,6 +557,278 @@ static void shells(void)
     P_LONG("Execute", Execute((STRPTR)line, 0, Output()));
 }
 
+/* what the handle was like at some moments: printing takes time, in which others run */
+static struct moment { const char *what; LONG pos, end; UBYTE c[4]; } moments[40];
+static LONG nmoments;
+static BPTR shared;
+
+static void note(const char *what)
+{
+    struct FileHandle *h = FH(shared);
+    struct moment *m = &moments[nmoments++];
+    LONG i;
+
+    m->what = what;
+    m->pos = h->fh_Pos;
+    m->end = h->fh_End;
+    for (i = 0; i < 4; i++)
+        m->c[i] = h->fh_Buf ? ((UBYTE *)BADDR(h->fh_Buf))[i] : '-';
+}
+
+static void notes(void)
+{
+    struct moment *m;
+
+    for (m = moments; m < moments + nmoments; m++) {
+        probe_s("  ");
+        probe_s(m->what);
+        probe_s(": pos ");
+        probe_dec(m->pos);
+        probe_s(" end ");
+        probe_dec(m->end);
+        probe_ch(' ');
+        text(m->c, 4);
+        probe_ch('\n');
+    }
+    nmoments = 0;
+}
+
+static void gets1(const char *label)
+{
+    UBYTE b[40];
+
+    probe_s(label);
+    P_STR(" FGets", FGets(shared, (STRPTR)b, 39) ? (char *)b : "NULL");
+}
+
+static void start(void (*code)(void), const char *args)
+{
+    CreateNewProcTags(NP_Entry, (ULONG)code, NP_Input, shared, NP_CloseInput, FALSE, NP_Output, shared,
+                      NP_CloseOutput, FALSE, NP_StackSize, 8000, NP_Arguments, (ULONG)args, TAG_END);
+}
+
+static void call(LONG (*code)(void), const char *args)
+{
+    ULONG *seg = (ULONG *)AllocVec(16, MEMF_PUBLIC | MEMF_CLEAR);
+    BPTR old = SelectInput(shared);
+    LONG n = 0;
+
+    while (args[n])
+        n++;
+    seg[1] = 0x4ef90000 | (ULONG)code >> 16;
+    seg[2] = (ULONG)code << 16;
+    CacheClearU();
+    RunCommand(MKBADDR(seg), 8000, (STRPTR)args, n);
+    SelectInput(old);
+    FreeVec(seg);
+}
+
+static void p_short(void)
+{
+    note("the process starts");
+    Delay(6);
+    note("it ends");
+}
+
+static void p_long(void)
+{
+    note("the longer one starts");
+    Delay(30);
+    note("it ends");
+}
+
+static void p_reads(void)
+{
+    UBYTE b[40];
+
+    FGets(Input(), (STRPTR)b, 39);
+    note("the process has read");
+    Delay(6);
+    note("it ends");
+}
+
+static void p_writes(void)
+{
+    FPuts(Output(), (STRPTR)"text");
+    note("the process has written");
+}
+
+static LONG c_writes(void)
+{
+    FPuts(Input(), (STRPTR)"text");
+    note("the command has written");
+    return 0;
+}
+
+static LONG c_inner(void)
+{
+    gets1("the inner command");
+    return 0;
+}
+
+static LONG c_looks(void)
+{
+    note("the inner command");
+    return 0;
+}
+
+static LONG c_outer(void)
+{
+    call(c_inner, "inner args\n");
+    note("after an inner command");
+    gets1("the outer command");
+    call(c_looks, "again\n");
+    note("after another one");
+    gets1("the outer command");
+    return 0;
+}
+
+static LONG c_slow(void)
+{
+    note("the command starts");
+    Delay(20);
+    note("the process has ended");
+    gets1("the command");
+    return 0;
+}
+
+static LONG c_starts(void)
+{
+    note("the command starts");
+    start(p_short, "left\n");
+    note("CreateNewProc");
+    return 0;
+}
+
+static LONG c_waits(void)
+{
+    c_starts();
+    Delay(20);
+    note("the command ends");
+    return 0;
+}
+
+static LONG c_leaves(void)
+{
+    c_starts();
+    Delay(2);
+    note("the command ends");
+    return 0;
+}
+
+static void reopen(const char *what, const char *name, LONG mode)
+{
+    probe_s("* ");
+    probe_s(what);
+    probe_ch('\n');
+    shared = Open((STRPTR)name, mode);
+    if (mode == MODE_OLDFILE)
+        FGetC(shared);
+}
+
+static void size(void)
+{
+    LONG n;
+
+    Close(shared);
+    notes();
+    shared = Open((STRPTR)F2, MODE_OLDFILE);
+    Seek(shared, 0, OFFSET_END);
+    n = Seek(shared, 0, OFFSET_CURRENT);
+    Close(shared);
+    P_LONG("characters in the file", n);
+}
+
+/* of its own: those that stay open */
+static void copy(void)
+{
+    BPTR fh = Open((STRPTR)F3, MODE_NEWFILE);
+    LONG n;
+
+    for (n = 0; n < 60; n++)
+        Write(fh, (APTR)TEN, 10);
+    Close(fh);
+}
+
+static void several(void)
+{
+    P_SECTION("several processes and one handle");
+    reopen("the line comes when the process starts", F, MODE_OLDFILE);
+    note("before");
+    start(p_short, "args\n");
+    note("CreateNewProc");
+    Delay(2);
+    note("later");
+    Delay(20);
+    note("after");
+    notes();
+    Close(shared);
+    reopen("its creator reads on while it is there", F, MODE_OLDFILE);
+    start(p_reads, "args\n");
+    Delay(3);
+    gets1("the creator");
+    Delay(20);
+    note("after");
+    gets1("the creator");
+    notes();
+    Close(shared);
+    reopen("a command in a command", F, MODE_OLDFILE);
+    call(c_outer, "outer args\n");
+    note("after");
+    gets1("the creator");
+    notes();
+    Close(shared);
+    reopen("two processes, the newer one ends first", F, MODE_OLDFILE);
+    start(p_long, "one\n");
+    Delay(3);
+    start(p_short, "two\n");
+    Delay(3);
+    note("both");
+    Delay(12);
+    note("one has ended");
+    Delay(40);
+    note("both have");
+    notes();
+    gets1("the creator");
+    Close(shared);
+    reopen("a command starts a process and waits for it", F, MODE_OLDFILE);
+    call(c_waits, "command args\n");
+    note("after");
+    notes();
+    gets1("the creator");
+    Close(shared);
+    reopen("... and does not wait", F3, MODE_OLDFILE);
+    call(c_starts, "command args\n");
+    note("after");
+    Delay(3);
+    note("later");
+    Delay(20);
+    notes();                            /* (and is not closed, on 3.1 its buffer has been freed) */
+
+    P_SECTION("output into a handle with arguments is lost");
+    reopen("a process", F2, MODE_NEWFILE);
+    start(p_writes, "x\n");
+    Delay(10);
+    note("after");
+    size();
+    reopen("a command", F2, MODE_NEWFILE);
+    call(c_writes, "x\n");
+    note("after");
+    size();
+
+    P_SECTION("each takes out its own line only");
+    reopen("the command ends first", F3, MODE_OLDFILE);
+    call(c_leaves, "command args\n");
+    note("after");
+    Delay(20);
+    notes();                            /* (the same) */
+    reopen("the process ends while a command runs", F3, MODE_OLDFILE);
+    start(p_short, "args\n");
+    Delay(2);
+    call(c_slow, "command args\n");
+    notes();                            /* (the same) */
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1) {                     /* started by shells() */
@@ -583,6 +864,9 @@ int main(int argc, char **argv)
     process("a b\n");
     process("");
     shells();
+    make(TEN, 60);
+    copy();
+    several();
     DeleteFile((STRPTR)F);
     DeleteFile((STRPTR)F2);
     return 0;

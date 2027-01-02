@@ -350,3 +350,76 @@ after: buffer, pos 1 end 9 "cho one\n"
   FGetC = 120, IoErr 77
   its Input(): buffer, pos 1 end 4 " y\n"
 Execute = -1
+-- several processes and one handle
+* the line comes when the process starts
+  before: pos 1 end 196 "0123"
+  CreateNewProc: pos 1 end 196 "0123"
+  the process starts: pos 0 end 5 "args"
+  later: pos 0 end 5 "args"
+  it ends: pos 0 end 5 "args"
+  after: pos 1 end 196 "0123"
+* its creator reads on while it is there
+the creator FGets = "67890123456789012345678901234567890123"
+the creator FGets = "12345678901234567890123456789012345678"
+  the process has read: pos 5 end 5 "args"
+  it ends: pos 38 end 196 "6789"
+  after: pos 1 end 196 "0123"
+* a command in a command
+the inner command FGets = "inner args
+"
+the outer command FGets = "outer args
+"
+the outer command FGets = "67890123456789012345678901234567890123"
+the creator FGets = "12345678901234567890123456789012345678"
+  after an inner command: pos 0 end 11 "oute"
+  the inner command: pos 0 end 6 "agai"
+  after another one: pos 11 end 11 "oute"
+  after: pos 1 end 196 "0123"
+* two processes, the newer one ends first
+  the longer one starts: pos 0 end 4 "one\n"
+  the process starts: pos 0 end 4 "two\n"
+  both: pos 0 end 4 "two\n"
+  it ends: pos 0 end 4 "two\n"
+  one has ended: pos 0 end 4 "one\n"
+  it ends: pos 0 end 4 "one\n"
+  both have: pos 1 end 196 "0123"
+the creator FGets = "12345678901234567890123456789012345678"
+* a command starts a process and waits for it
+  the command starts: pos 0 end 13 "comm"
+  CreateNewProc: pos 0 end 13 "comm"
+  the process starts: pos 0 end 5 "left"
+  it ends: pos 0 end 5 "left"
+  the command ends: pos 0 end 13 "comm"
+  after: pos 1 end 196 "0123"
+the creator FGets = "12345678901234567890123456789012345678"
+* ... and does not wait
+  the command starts: pos 0 end 13 "comm"
+  CreateNewProc: pos 0 end 13 "comm"
+  after: pos 1 end 196 "0123"
+  the process starts: pos 0 end 5 "left"
+  later: pos 0 end 5 "left"
+  it ends: pos 0 end 5 "left"
+-- output into a handle with arguments is lost
+* a process
+  the process has written: pos 4 end 196 "text"
+  after: pos -1 end -1 "----"
+characters in the file = 0
+* a command
+  the command has written: pos 4 end 196 "text"
+  after: pos -1 end -1 "----"
+characters in the file = 0
+-- each takes out its own line only
+* the command ends first
+  the command starts: pos 0 end 13 "comm"
+  CreateNewProc: pos 0 end 13 "comm"
+  the process starts: pos 0 end 5 "left"
+  the command ends: pos 0 end 5 "left"
+  after: pos 0 end 5 "left"
+  it ends: pos 0 end 5 "left"
+* the process ends while a command runs
+the command FGets = "command args
+"
+  the process starts: pos 0 end 5 "args"
+  the command starts: pos 0 end 13 "comm"
+  it ends: pos 0 end 13 "comm"
+  the process has ended: pos 0 end 13 "comm"
