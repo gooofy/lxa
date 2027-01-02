@@ -45,6 +45,8 @@
 
 #include <libraries/commodities.h>
 
+#include <stddef.h>
+
 #include "util.h"
 
 #define VERSION    40
@@ -146,7 +148,7 @@ struct CommoditiesBase
     struct MsgPort    cx_ReplyPort;     /* replied CxMsgs, reused */
     struct Interrupt  cx_Handler;
     struct IOStdReq   cx_Input;         /* input.device, open */
-    ULONG             cx_IdleWait;      /* see cx_input_works(); 0: not known */
+    ULONG             cx_Command;       /* see cx_input_works(); 0: not known */
     UBYTE             cx_Busy;
     UBYTE             cx_Gen;
     struct MinList    cx_EvFree;
@@ -936,31 +938,69 @@ static struct InputEvent *cx_input_handler(register struct InputEvent *events __
     return events;
 }
 
-/* Send a command to input.device and wait for it.  Any task may do this at
- * any time, so the request and its reply port live on the caller's stack. */
+/* A command for input.device.  Any task may send one at any time, so the request
+ * and its reply port live on the caller's stack. */
+struct CxCommand
+{
+    struct MsgPort  port;
+    struct IOStdReq io;
+};
+
+static void cx_prepare_command(struct CommoditiesBase *cb, struct CxCommand *c, UWORD command, APTR data,
+                               ULONG length)
+{
+    c->port.mp_Node.ln_Type = NT_MSGPORT;
+    c->port.mp_Node.ln_Pri = 0;
+    c->port.mp_Node.ln_Name = NULL;
+    c->port.mp_Flags = PA_SIGNAL;
+    c->port.mp_SigBit = SIGB_SINGLE;
+    c->port.mp_SigTask = FindTask(NULL);
+    cx_init_list(&c->port.mp_MsgList);
+
+    c->io = cb->cx_Input;
+    c->io.io_Message.mn_Node.ln_Succ = NULL;
+    c->io.io_Message.mn_Node.ln_Pred = NULL;
+    c->io.io_Message.mn_Node.ln_Type = NT_REPLYMSG;
+    c->io.io_Message.mn_ReplyPort = &c->port;
+    c->io.io_Message.mn_Length = sizeof(c->io);
+    c->io.io_Command = command;
+    c->io.io_Flags = 0;
+    c->io.io_Data = data;
+    c->io.io_Length = length;
+    SetSignal(0, SIGF_SINGLE);
+}
+
+/* Send a command to input.device and wait for it. */
 static void cx_input_command(struct CommoditiesBase *cb, UWORD command, APTR data, ULONG length)
 {
-    struct MsgPort port;
-    struct IOStdReq io = cb->cx_Input;
+    struct CxCommand c;
 
-    port.mp_Node.ln_Type = NT_MSGPORT;
-    port.mp_Node.ln_Pri = 0;
-    port.mp_Node.ln_Name = NULL;
-    port.mp_Flags = PA_SIGNAL;
-    port.mp_SigBit = SIGB_SINGLE;
-    port.mp_SigTask = FindTask(NULL);
-    cx_init_list(&port.mp_MsgList);
+    cx_prepare_command(cb, &c, command, data, length);
+    DoIO((struct IORequest *)&c.io);
+    SetSignal(0, SIGF_SINGLE);
+}
 
-    io.io_Message.mn_Node.ln_Type = NT_REPLYMSG;
-    io.io_Message.mn_ReplyPort = &port;
-    io.io_Message.mn_Length = sizeof(io);
-    io.io_Command = command;
-    io.io_Flags = 0;
-    io.io_Data = data;
-    io.io_Length = length;
-    SetSignal(0, SIGF_SINGLE);
-    DoIO((struct IORequest *)&io);
-    SetSignal(0, SIGF_SINGLE);
+/* The signal by which input.device's task hears of the command that was just sent: that
+ * of the port in whose list the command is.  0 when it is in none of that task's ports.
+ * Called under Forbid(), so the task has not taken the command yet. */
+static ULONG cx_command_signal(struct CxCommand *c, struct Task *input)
+{
+    struct Node *node = &c->io.io_Message.mn_Node, *head;
+    struct MsgPort *port;
+    ULONG signal = 0;
+
+    Disable();
+    if (node->ln_Type == NT_MESSAGE && node->ln_Succ && node->ln_Pred &&
+        node->ln_Pred->ln_Succ == node && node->ln_Succ->ln_Pred == node)
+    {
+        for (head = node; head->ln_Pred; head = head->ln_Pred)
+            ;
+        port = (struct MsgPort *)((UBYTE *)head - offsetof(struct MsgPort, mp_MsgList));
+        if (port != &c->port && (port->mp_Flags & PF_ACTION) == PA_SIGNAL && port->mp_SigTask == input)
+            signal = 1UL << port->mp_SigBit;
+    }
+    Enable();
+    return signal;
 }
 
 /* Called once, by Init: a handler that is in input.device's list already makes the
@@ -969,6 +1009,7 @@ static void cx_input_command(struct CommoditiesBase *cb, UWORD command, APTR dat
 static BOOL cx_install_handler(struct CommoditiesBase *cb)
 {
     struct Task *input = FindTask((CONST_STRPTR)"input.device");
+    struct CxCommand c;
 
     if (OpenDevice((CONST_STRPTR)"input.device", 0, (struct IORequest *)&cb->cx_Input, 0))
         return FALSE;
@@ -978,13 +1019,18 @@ static BOOL cx_install_handler(struct CommoditiesBase *cb)
     cb->cx_Handler.is_Node.ln_Name = _g_commodities_ExLibName;
     cb->cx_Handler.is_Data = cb;
     cb->cx_Handler.is_Code = (VOID (*)())cx_input_handler;
-    cx_input_command(cb, IND_ADDHANDLER, &cb->cx_Handler, 0);
-
-    /* it has just done a command, so this is what it waits for when it has no work */
-    Disable();
-    if (input && input->tc_State == TS_WAIT)
-        cb->cx_IdleWait = input->tc_SigWait;
-    Enable();
+    if (disklib_in_lxa())
+    {
+        cx_input_command(cb, IND_ADDHANDLER, &cb->cx_Handler, 0);
+        return TRUE;
+    }
+    cx_prepare_command(cb, &c, IND_ADDHANDLER, &cb->cx_Handler, 0);
+    Forbid();
+    SendIO((struct IORequest *)&c.io);
+    cb->cx_Command = cx_command_signal(&c, input);
+    Permit();
+    WaitIO((struct IORequest *)&c.io);
+    SetSignal(0, SIGF_SINGLE);
     return TRUE;
 }
 
@@ -1000,8 +1046,15 @@ static BOOL cx_install_handler(struct CommoditiesBase *cb)
  * Elsewhere, on 3.1 and OpenKick, the task itself does the commands, and none while
  * handlers run: when IND_REMHANDLER has returned, nothing of ours is in use.  But the
  * caller of AllocMem() should not wait for a handler, which may wait for something that
- * the caller has.  So the task has to wait for the signals of its own loop: a handler
- * that waits does so for others.  Without that the library stays, until the next time.
+ * the caller has.  So the task has to wait for commands, as it does in its own loop only:
+ * a handler does not know that signal and waits for others (test "Outside WAITS").  When
+ * it waits for anything else, or the signal is not known, the library stays, until the
+ * next time.
+ *
+ * What remains: an event that comes after this look and before IND_REMHANDLER is queued
+ * goes through the handlers first, because Forbid() keeps no interrupt out and ends when
+ * DoIO() waits.  Nothing is freed too early then, but when one of these handlers waits,
+ * the caller waits with it.
  */
 static BOOL cx_input_works(struct CommoditiesBase *cb)
 {
@@ -1013,7 +1066,7 @@ static BOOL cx_input_works(struct CommoditiesBase *cb)
     if (disklib_in_lxa())
         return input->tc_UserData != NULL;
     Disable();
-    idle = input->tc_State == TS_WAIT && input->tc_SigWait == cb->cx_IdleWait;
+    idle = input->tc_State == TS_WAIT && (input->tc_SigWait & cb->cx_Command);
     Enable();
     return !idle;
 }
