@@ -1054,7 +1054,7 @@ static BOOL cx_install_handler(struct CommoditiesBase *cb)
  * What remains: an event that comes after this look and before IND_REMHANDLER is queued
  * goes through the handlers first, because Forbid() keeps no interrupt out and ends when
  * DoIO() waits.  Nothing is freed too early then, but when one of these handlers waits,
- * the caller waits with it.
+ * the caller waits with it: for ever, if the handler waits for something that the caller has.
  */
 static BOOL cx_input_works(struct CommoditiesBase *cb)
 {

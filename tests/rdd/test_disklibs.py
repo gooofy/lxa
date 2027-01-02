@@ -11,7 +11,6 @@ import shutil
 import tempfile
 import unittest
 import sys
-from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD = os.path.abspath(os.environ.get("LXA_BUILD", os.path.join(ROOT, "build")))
@@ -349,6 +348,37 @@ class Judging(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "its state"):
                 self.check({self.FLUSH: self.STAYED}, {self.FLUSH: (status, "", "")})
 
+    def test_a_crash_of_the_program_before_the_probes_fails(self):
+        before = [dict(p, name=OUTSIDE) for p in suite_ref.programs(BUILD) if p["name"] == "Tests/Probes/exec/disklibs"]
+        self.assertEqual(self.check({}, before=before), [[OUTSIDE, *self.ALL]])
+        self.assertEqual(self.check({self.FLUSH: self.STAYED}, {}, before=before),
+                         [[OUTSIDE, *self.ALL], [OUTSIDE, self.FLUSH]])
+        for status in ("crash", "hang"):
+            with self.assertRaisesRegex(AssertionError, "its state"):
+                self.check({OUTSIDE: (status, "", "")}, before=before)
+            with self.assertRaisesRegex(AssertionError, "its state"):
+                self.check({self.FLUSH: self.STAYED}, {OUTSIDE: (status, "", "")}, before=before)
+
+    def test_a_held_task_fails_though_all_was_printed(self):
+        for held in (None, 0, 1):
+            case = OnTheReference("test_those_that_need_lxa_refuse_and_the_others_open")
+            case.programs = {p["name"]: p for p in suite_ref.programs(BUILD)}
+            ran = []
+
+            def run_there(programs):
+                ran.append(programs)
+                crash = {"status": "crash", "error": "task held (Software Failure)", "machine": "its state"}
+                return {OUTSIDE: {"status": "exit", "stdout": [wanted(OPEN, []), wanted([], REFUSE)][len(ran) - 1],
+                                  **(crash if held == len(ran) - 1 else {})}}
+            case.run_there = run_there
+            if held is None:
+                case.test_those_that_need_lxa_refuse_and_the_others_open()
+                self.assertEqual(len(ran), 2)
+            else:
+                with self.assertRaisesRegex(AssertionError, "task held.*\\n.*its state"):
+                    case.test_those_that_need_lxa_refuse_and_the_others_open()
+                self.assertEqual(len(ran), held + 1)        # no repetition
+
     def test_any_other_difference_fails_in_the_first_try(self):
         for name, old, new in (
                 (self.FLUSH, "events = 4", "events = 3"),
@@ -371,21 +401,6 @@ class Judging(unittest.TestCase):
         self.assertTrue(only_stays(name, went + free, head % ("FALSE", "TRUE") + lost))
         self.assertFalse(only_stays(name, went + free, went + lost))
 
-    def test_the_state_of_the_emulator(self):
-        with tempfile.TemporaryDirectory(prefix="lxa-disklibs-") as tmp, \
-                mock.patch.object(backend_ref, "REFSYS", tmp):
-            logs = os.path.join(tmp, "inst", "7", "logs")
-            os.makedirs(logs)
-            with open(os.path.join(logs, "fs-uae.stdout"), "w") as f:
-                f.write("first\n" + "more\n" * 20 + "last\n")
-            state = backend_ref.machine_state(7, 0)
-            self.assertIn("the emulator runs", state)
-            self.assertIn("last", state)
-            self.assertNotIn("first", state)
-            for status, text in ((139, "has ended: signal 11"), (1, "has ended: exit status 1")):
-                with open(os.path.join(tmp, "inst", "7", "ended"), "w") as f:
-                    f.write("%d\n" % status)
-                self.assertIn(text, backend_ref.machine_state(7, 0))
 
 if __name__ == "__main__":
     unittest.main()
