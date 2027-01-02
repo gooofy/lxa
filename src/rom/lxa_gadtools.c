@@ -124,7 +124,7 @@ struct GTGadgetData
     STRPTR label;           /* BUTTON_KIND label (drawn by the button) */
     WORD label_x, label_y;  /* BUTTON_KIND label position in the box */
     BOOL label_in;
-    WORD mx_spacing;
+    WORD mx_step;           /* from one MX button to the next */
     WORD arrows;            /* GTSC_Arrows / listview arrow height */
     BOOL vertical;
     WORD lv_top;
@@ -1872,7 +1872,13 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             data->kind = GT_KIND_MX;
             data->aux = (APTR)labels;
             data->value = (LONG)GetTagData(GTMX_Active, 0, taglist);
-            data->mx_spacing = (WORD)GetTagData(GTMX_Spacing, 1, taglist);
+            /* LAYOUTA_Spacing, the tag of 2.0, comes first and is the gap between two
+             * images, whatever the font and the buttons' size; GTMX_Spacing is that
+             * between two lines of text (probe gadtools/mxspacing) */
+            if (FindTagItem(LAYOUTA_Spacing, taglist))
+                data->mx_step = (WORD)(sih + GetTagData(LAYOUTA_Spacing, 0, taglist));
+            else
+                data->mx_step = (WORD)(fh + GetTagData(GTMX_Spacing, 1, taglist));
             while (labels[n])
             {
                 WORD tw = gt_label_width(labels[n], us, font);
@@ -1899,7 +1905,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
                 struct Gadget *it = gt_member(&b, GT_ROLE_MXITEM, GTYP_BOOLGADGET,
                                               GFLG_GADGIMAGE | GFLG_GADGHIMAGE | dis |
                                               (i == data->value ? GFLG_SELECTED : 0),
-                                              GACT_IMMEDIATE, L, top + i * (fh + data->mx_spacing), iw, ih);
+                                              GACT_IMMEDIATE, L, top + i * data->mx_step, iw, ih);
                 if (!it)
                     break;
                 g = (struct GTGad *)it;
@@ -1925,7 +1931,7 @@ struct Gadget * _gadtools_CreateGadgetA ( register struct GadToolsBase *GadTools
             chh = fh + 2;
             if (scaled && n && data->items[0] && data->items[0]->GadgetText)
                 chh = data->items[0]->GadgetText->TopEdge + fh + 1;
-            chh = (n > 0 ? (n - 1) * (fh + data->mx_spacing) : 0) + (ih > chh ? ih : chh);
+            chh = (n > 0 ? (n - 1) * data->mx_step : 0) + (ih > chh ? ih : chh);
             pub = gt_member(&b, GT_ROLE_CONTAINER, 0, GFLG_EXTENDED | GFLG_GADGHNONE, 0, cl, T, cw, chh);
             if (pub && tplace && ng->ng_GadgetText)
             {
