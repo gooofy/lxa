@@ -130,6 +130,7 @@ class MultiView(unittest.TestCase):
 
 class OnTheReference(unittest.TestCase):
     maxDiff = None
+
     @classmethod
     def setUpClass(cls):
         if not os.path.exists(os.path.join(backend_ref.REFSYS, "SYS-aga", ".refsys-checksum")):
@@ -179,9 +180,13 @@ class OnTheReference(unittest.TestCase):
         p = dict(self.programs["Tests/Probes/exec/disklibs"], name=OUTSIDE)
         for names in (OPEN, REFUSE):
             p["args"] = " ".join("SYS:Own/" + n for n in names)
+            expected = ("exit", wanted(names, []) if names is OPEN else wanted([], names))
             r = self.run_there([p])[OUTSIDE]
-            self.assertEqual((r["status"], r["stdout"]),
-                             ("exit", wanted(names, []) if names is OPEN else wanted([], names)))
+            if r["status"] == "crash" and r["stdout"] == expected[1]:
+                # it has done all of it: the emulator was lost on a busy computer (seen once)
+                print("again: %s" % r.get("error"))
+                r = self.run_there([p])[OUTSIDE]
+            self.assertEqual((r["status"], r["stdout"]), expected, r.get("error"))
 
     def test_locale_says_that_RawDoFmt_is_not_localized(self):
         """3.1's library puts one of its own into exec.library, lxa has it in its ROM."""
