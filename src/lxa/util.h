@@ -59,6 +59,10 @@ void hexdump (int lvl, uint32_t offset, uint32_t len);
 /* What the user of the lxa program must know: one line "lxa: ..." on stderr. */
 void lxa_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
+/* What Info() tells of a disk of `blocks` times `unit` bytes, of which `avail` are free */
+#define DISK_BLOCK 512
+void disk_blocks(uint64_t blocks, uint64_t avail, uint64_t unit, uint32_t *total, uint32_t *used);
+
 void util_init(void);                   /* liblxa: lxa.log in the current directory */
 bool util_log_to(const char *path);     /* the lxa program */
 void util_shutdown(void);

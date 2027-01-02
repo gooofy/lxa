@@ -38,6 +38,19 @@ enum { A_DEVICE, A_VOLS, A_GOODONLY, A_BLOCKS, A_DEVICES, A_COUNT };
 
 static LONG args[A_COUNT];
 
+/* how full a disk is, in percent, rounded (AmigaOS 3.1, probe dos/infofull) */
+static LONG percent(ULONG used, ULONG blocks)
+{
+    ULONG rest = (blocks + 1) / 2;
+    LONG full = 0, i;
+
+    /* used * 100 may be too large for 32 bits */
+    for (i = 0; blocks && i < 100; i++)
+        for (rest += used; rest >= blocks; rest -= blocks)
+            full++;
+    return full;
+}
+
 /* the volume name of a lock (its root directory's name) */
 static void volume_name(BPTR lock, char *buf, int len)
 {
@@ -78,7 +91,7 @@ static BOOL show_unit(const char *unit, BOOL volume_list, char *volname, int vle
         ULONG nb = id->id_NumBlocks, bpb = id->id_BytesPerBlock;
         ULONG kb = (nb >> 10) * bpb + (((nb & 1023) * bpb) >> 10);
         LONG used = id->id_NumBlocksUsed, free = id->id_NumBlocks - id->id_NumBlocksUsed;
-        LONG full = nb ? (LONG)((ULONG)id->id_NumBlocksUsed / ((nb + 99) / 100)) : 0;
+        LONG full = percent(id->id_NumBlocksUsed, nb);
         LONG a[1];
         if (args[A_BLOCKS])
             kb = id->id_NumBlocks;

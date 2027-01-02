@@ -129,6 +129,23 @@ void lxa_error(const char *format, ...)
         fputs (buf, stderr);
 }
 
+/* Programs calculate the bytes that are free in 32 bits with a sign, and refuse to save
+ * when that is negative or small (BeckerText II; probe dos/infosize).  A disk larger
+ * than that is one of 2 GB here, with as much free as there is, 2 GB at most. */
+void disk_blocks(uint64_t blocks, uint64_t avail, uint64_t unit, uint32_t *total, uint32_t *used)
+{
+    const uint64_t most = INT32_MAX / DISK_BLOCK;
+
+    blocks = blocks * unit / DISK_BLOCK;
+    avail = avail * unit / DISK_BLOCK;
+    if (blocks > most)
+        blocks = most;
+    if (avail > blocks)
+        avail = blocks;
+    *total = (uint32_t)blocks;
+    *used = (uint32_t)(blocks - avail);
+}
+
 bool util_log_to(const char *path)
 {
     /* O_APPEND: two lxa at the same time (make -j) share the file */

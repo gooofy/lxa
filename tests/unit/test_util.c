@@ -82,9 +82,45 @@ void test_lputc_serializes_whole_lines_across_threads(void)
     assert_log_contains_exactly_once(line_b);
 }
 
+/* blocks of 512 bytes, at most 2 GB, and never a negative number of bytes */
+static void check_disk(uint64_t blocks, uint64_t avail, uint64_t unit, uint32_t want_blocks, uint32_t want_used)
+{
+    uint32_t got_blocks = 0, got_used = 0;
+
+    disk_blocks(blocks, avail, unit, &got_blocks, &got_used);
+    TEST_ASSERT_EQUAL_UINT32(want_blocks, got_blocks);
+    TEST_ASSERT_EQUAL_UINT32(want_used, got_used);
+    TEST_ASSERT_TRUE(got_used <= got_blocks);
+    TEST_ASSERT_TRUE((uint64_t)got_blocks * 512 <= INT32_MAX);
+}
+
+void test_disk_blocks(void)
+{
+    const uint32_t most = 4194303;      /* INT32_MAX / 512 */
+
+    check_disk(0, 0, 4096, 0, 0);
+    /* small ones are as they are */
+    check_disk(1440, 1440, 1024, 2880, 0);
+    check_disk(1440, 100, 1024, 2880, 2680);
+    check_disk(1440, 0, 1024, 2880, 2880);
+    check_disk(3, 1, 4096, 24, 16);
+    /* about 2 GB */
+    check_disk(524287, 524287, 4096, 4194296, 0);
+    check_disk(524288, 524288, 4096, most, 0);
+    /* large: much room, 1 GB, one block, nothing */
+    check_disk(250000000, 125000000, 4096, most, 0);
+    check_disk(250000000, 262144, 4096, most, most - 2097152);
+    check_disk(250000000, 1, 4096, most, most - 8);
+    check_disk(250000000, 0, 4096, most, most);
+    /* 8 EB, and a file system that says nonsense */
+    check_disk((uint64_t)1 << 51, (uint64_t)1 << 50, 4096, most, 0);
+    check_disk(100, 200, 512, 100, 0);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_disk_blocks);
     RUN_TEST(test_lputc_serializes_whole_lines_across_threads);
     return UNITY_END();
 }

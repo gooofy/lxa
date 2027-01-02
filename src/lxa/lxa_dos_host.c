@@ -2935,7 +2935,6 @@ int _dos_exnext(uint32_t lock_id, uint32_t fib68k)
 #define ID_id_VolumeNode      28  /* BPTR */
 #define ID_id_InUse           32  /* LONG */
 #define ID_SIZE               36
-#define ID_BLOCK              512   /* bytes in a block of a hard disk */
 
 #define ID_VALIDATED        82   /* ID_VALIDATED */
 #define ID_DOS_DISK    0x444F5300  /* 'DOS\0' */
@@ -3004,25 +3003,17 @@ int _dos_info(uint32_t lock_id, uint32_t infodata68k)
         return 0;
     }
     
-    /* Programs calculate the bytes that are free in 32 bits with a sign, and refuse to
-     * save when that is negative or small (BeckerText II; probe dos/infosize).  A disk
-     * larger than that is one of 2 GB here, with as much free as there is, 2 GB at most. */
-    uint64_t most = INT32_MAX / ID_BLOCK;
-    uint64_t blocks = (uint64_t)vfs.f_blocks * vfs.f_frsize / ID_BLOCK;
-    uint64_t avail = (uint64_t)vfs.f_bavail * vfs.f_frsize / ID_BLOCK;
+    uint32_t blocks, used;
 
-    if (blocks > most)
-        blocks = most;
-    if (avail > blocks)
-        avail = blocks;
+    disk_blocks(vfs.f_blocks, vfs.f_bavail, vfs.f_frsize, &blocks, &used);
 
     /* Fill InfoData structure */
     m68k_write_memory_32(infodata68k + ID_id_NumSoftErrors, 0);
     m68k_write_memory_32(infodata68k + ID_id_UnitNumber, 0);
     m68k_write_memory_32(infodata68k + ID_id_DiskState, ID_VALIDATED);
-    m68k_write_memory_32(infodata68k + ID_id_NumBlocks, (uint32_t)blocks);
-    m68k_write_memory_32(infodata68k + ID_id_NumBlocksUsed, (uint32_t)(blocks - avail));
-    m68k_write_memory_32(infodata68k + ID_id_BytesPerBlock, ID_BLOCK);
+    m68k_write_memory_32(infodata68k + ID_id_NumBlocks, blocks);
+    m68k_write_memory_32(infodata68k + ID_id_NumBlocksUsed, used);
+    m68k_write_memory_32(infodata68k + ID_id_BytesPerBlock, DISK_BLOCK);
     m68k_write_memory_32(infodata68k + ID_id_DiskType, ID_DOS_DISK);
     /* the volume's DosList node, as on AmigaOS 3.1 (probe dos/infovol;
      * Fish IInfo prints its name) */
@@ -3030,7 +3021,7 @@ int _dos_info(uint32_t lock_id, uint32_t infodata68k)
     m68k_write_memory_32(infodata68k + ID_id_InUse, 0);
     
     DPRINTF(LOG_DEBUG, "lxa: _dos_info(): success, blocks=%u, used=%u\n",
-            (unsigned)blocks, (unsigned)(blocks - avail));
+            blocks, used);
     return 1;
 }
 
