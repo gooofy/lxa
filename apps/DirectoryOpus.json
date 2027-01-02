@@ -1,7 +1,7 @@
 {
     "dir": "DirectoryOpus",
     "name": "Directory Opus",
-    "version": "4.16",
+    "version": "4.12",
     "description": "Two-pane file manager",
     "executable": "bin/DOPUS/DirectoryOpus",
     "assigns": {

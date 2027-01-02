@@ -1,7 +1,7 @@
 {
     "dir": "ppaint",
     "name": "Personal Paint",
-    "version": "6.x",
+    "version": "2.1",
     "description": "Cloanto bitmap paint program",
     "executable": "ppaint",
     "kind": "gui",

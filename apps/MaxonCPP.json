@@ -30,7 +30,7 @@
         "name": "commercial"
     },
     "gallery": {
-        "faults": "With lxa 0.15.0 the information window closed at once; on AmigaOS 3.1 it stays while the program loads. Repaired since; the rating is from before.",
+        "faults": "With lxa 0.15.0 the information window closed at once. It stays now, but it says already that all is done where AmigaOS 3.1 still names a file it loads, and it has 8 gadgets instead of 9. The rating is from before.",
         "tested": "The information window that opens first was also compared on its own."
     },
     "also_called": [

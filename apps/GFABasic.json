@@ -1,7 +1,7 @@
 {
     "dir": "GFABasic",
     "name": "GFA-BASIC",
-    "version": "3.x",
+    "version": "3.041",
     "description": "GFA BASIC interpreter",
     "executable": "gfabasic",
     "kind": "gui",

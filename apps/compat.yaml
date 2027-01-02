@@ -521,7 +521,7 @@ apps:
       owned: true
   AztecC:
     name: Aztec C
-    version: 5.x
+    version: 5.0a
     rating: platinum
     coverage: workflow
     last_tested: 0.17.0
@@ -543,7 +543,7 @@ apps:
     divergences: []
   BlitzBasic1:
     name: Blitz Basic 1
-    version: 1.x
+    version: '2.0'
     rating: untested
     coverage: startup
     last_tested: 0.15.0
@@ -562,7 +562,7 @@ apps:
       owned: true
   BlitzBasic2:
     name: Blitz Basic 2
-    version: 1.x
+    version: '1.70'
     rating: platinum
     coverage: startup
     last_tested: 0.15.0
@@ -617,7 +617,7 @@ apps:
       owned: false
   Cluster2:
     name: Cluster 2
-    version: 2.x
+    version: '2.00'
     rating: gold
     coverage: workflow
     last_tested: 0.15.0
@@ -755,7 +755,7 @@ apps:
       owned: true
   DirectoryOpus:
     name: Directory Opus
-    version: '4.16'
+    version: '4.12'
     rating: gold
     coverage: startup
     last_tested: 0.15.0
@@ -918,7 +918,7 @@ apps:
       owned: true
   FinalWriter_D:
     name: Final Writer (German)
-    version: 4.x
+    version: '5.05'
     rating: silver
     coverage: workflow
     last_tested: 0.15.0
@@ -997,7 +997,7 @@ apps:
     divergences: []
   GFABasic:
     name: GFA-BASIC
-    version: 3.x
+    version: '3.041'
     rating: silver
     coverage: workflow
     last_tested: 0.15.0
@@ -1642,7 +1642,7 @@ apps:
       owned: true
   ppaint:
     name: Personal Paint
-    version: 6.x
+    version: '2.1'
     rating: silver
     coverage: startup
     last_tested: 0.15.0

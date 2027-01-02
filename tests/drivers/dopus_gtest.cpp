@@ -746,7 +746,7 @@ TEST_F(DOpusTextHookTest, TextHookCapturesDefaultPageButtonLabels)
      * BltTemplate.  Once the fixture is wired correctly, the existing
      * Phase 130 text hook captures them with no further infrastructure.
      *
-     * The default startup view of DOpus 4.16 shows these button-bank
+     * The default startup view of DOpus 4.12 shows these button-bank
      * labels: "All", "Copy", "Move", "Rename", "Makedir", "Hunt", "Run".
      * "Move" and "Rename" are on the default page too, on AmigaOS 3.1 as
      * on lxa (Phase 234, golden tests/golden/DirectoryOpus/dopus-select);

@@ -1,7 +1,7 @@
 {
     "dir": "FinalWriter_D",
     "name": "Final Writer (German)",
-    "version": "4.x",
+    "version": "5.05",
     "description": "SoftWood word processor",
     "executable": "FinalWriter",
     "kind": "gui",
@@ -41,7 +41,7 @@
     },
     "gallery": {
         "tested": "A text in two fonts was typed, saved, and loaded after a restart.",
-        "faults": "The saved file differs from the one AmigaOS 3.1 writes in 16 places, which the program seems never to fill in."
+        "faults": "The saved file differs from the one AmigaOS 3.1 writes in a few places, which the program seems never to fill in."
     },
     "also_called": [
         "FinalWriter",

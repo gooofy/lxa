@@ -1,7 +1,7 @@
 {
     "dir": "AztecC",
     "name": "Aztec C",
-    "version": "5.x",
+    "version": "5.0a",
     "description": "Manx Aztec C compiler (command line)",
     "executable": "Bin/cc",
     "kind": "cli",

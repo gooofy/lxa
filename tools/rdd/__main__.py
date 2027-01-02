@@ -14,6 +14,7 @@
                python3 -m rdd loop [scenario.yaml...] [--out DIR] [--report FILE] [--no-compat]
                python3 -m rdd corpus [--check] [--list]
                python3 -m rdd compat [scenario.yaml...] [--out DIR] [--no-run] [--fail-on-drop]
+               python3 -m rdd compat --relabel
                python3 -m rdd dashboard [--db FILE] [--html FILE]
                python3 -m rdd gallery [RUN_DIR] [--html FILE]
                python3 -m rdd appgallery capture|public|private [...]
@@ -192,8 +193,13 @@ def compat_refresh(run_dir, scenarios, clusters=None, html=None):
 
 def cmd_compat(a):
     """Twin-run the app scenarios and rewrite apps/compat.yaml (Phase 230)."""
-    from rdd import cluster, compat, report
+    from rdd import cluster, compat, corpus, report
     import glob
+    if a.relabel:
+        db, changed = compat.relabel(compat.load_db(), corpus.apps(corpus.load()))
+        compat.write_db(db)
+        print("compat: names and versions of %s" % (", ".join(changed) or "no app changed"))
+        return 0
     scen = a.scenarios or compat.scenario_files()
     a.scenarios = [os.path.abspath(s) for s in scen]
     if not a.no_run:
@@ -346,6 +352,8 @@ def main():
     p.add_argument("-j", "--jobs", type=int, default=6)
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("--no-run", action="store_true", help="only consume an existing run in --out")
+    p.add_argument("--relabel", action="store_true",
+                   help="run nothing: take the names and versions from the manifests, the ratings stay")
     p.add_argument("--fail-on-drop", action="store_true", help="exit 1 when an app's rating dropped")
     p.add_argument("--html", default=os.path.join(ROOT, "build", "rdd", "dashboard.html"))
     p.set_defaults(fn=cmd_compat)

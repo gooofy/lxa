@@ -375,6 +375,21 @@ class Database(unittest.TestCase):
         self.assertEqual(new["ratings"]["gold"], 1)
         self.assertEqual(sum(new["ratings"].values()), 3)
 
+    def test_relabel_changes_names_and_versions_only(self):
+        old = compat.merge({}, self.evaluated(), self.MANIFESTS, "0.1.0", "2026-01-01")
+        m = {n: dict(v, version="7.7", name="New " + n) for n, v in self.MANIFESTS.items()}
+        new, changed = compat.relabel(old, m)
+        self.assertEqual(sorted(changed), sorted(self.MANIFESTS))
+        for n, entry in new["apps"].items():
+            self.assertEqual((entry["name"], entry["version"]), ("New " + n, "7.7"))
+            self.assertEqual(dict(entry, name=0, version=0), dict(old["apps"][n], name=0, version=0))
+        self.assertEqual(dict(new, apps=0), dict(old, apps=0))
+        self.assertEqual(compat.relabel(new, m), (new, []))
+
+    def test_checked_in_labels_are_those_of_the_manifests(self):
+        self.assertEqual(compat.relabel(compat.load_db(), corpus.apps(corpus.load()))[1], [],
+                         "run: cd tools && python3 -m rdd compat --relabel")
+
     def test_drop_detection(self):
         old = compat.merge({}, self.evaluated("gold"), self.MANIFESTS, "0.1.0")
         self.assertEqual(compat.drops(old, compat.merge(old, self.evaluated("platinum"), self.MANIFESTS, "x")), [])

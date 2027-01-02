@@ -40,7 +40,7 @@ Minimal manifest (`apps/Asm-One.json`):
 | Field | Meaning |
 |---|---|
 | `dir` | Directory under `../lxa-apps/` (= `APPS:<dir>` on both backends). |
-| `name`, `version`, `description` | Identification, shown in the compat dashboard. |
+| `name`, `version`, `description` | Identification, shown in the compat dashboard and on the public page. The version is the one that the program itself shows, in a window or a text of its own. |
 | `executable` | Path relative to the app directory. |
 | `assigns` | Logical assigns (relative to the app directory) the app needs, declared explicitly so both backends get them (real AmigaOS does not add a program's `libs/` to `LIBS:`). System assigns (`LIBS`, `FONTS`, `DEVS`, `S`, `L`, `C`, …) are extended (`ADD`), others are created. |
 | `libraries` | Disk libraries the app opens. Third-party libraries must be present as real binaries (AGENTS.md §1: never stubbed). |
@@ -144,6 +144,7 @@ python3 tools/rdd/corpus.py --check [--list]     # = python3 -m rdd corpus --che
 cd tools
 python3 -m rdd compat [--out ../build/rdd-apps]  # twin-run the app and workflow scenarios, rewrite compat.yaml
 python3 -m rdd compat --no-run --out DIR         # re-derive compat.yaml from an existing run
+python3 -m rdd compat --relabel                  # names and versions from the manifests; ratings stay
 python3 -m rdd appgallery capture [App...]       # pictures from tests/scenarios/gallery/, on lxa
 python3 -m rdd appgallery public                 # doc/apps.md: the public apps, the others as a table
 python3 -m rdd appgallery private [--out DIR]    # a page with all apps, outside of any git work tree

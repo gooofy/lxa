@@ -348,10 +348,18 @@ class OtherPrograms(unittest.TestCase):
     def test_a_text_that_says_where_a_program_is_gets_refused(self):
         for text in ("See http://example.org.", "See www.example.org.", "From secret.adf.", "From SECRET.LHA.",
                      "From secret.dms.", "In /home/me/secret.", "In /mnt/disk.", "[here](secret.md)", "![x](y.png)",
-                     "Serial number 123."):
+                     "Serial number 123.", "serialno 5", "See ftp.example.org.", "On example.net/biz.", "me@example.org",
+                     "In /opt/amiga/x.", "In ../apps/x.", "In ./x.", "DH0:Apps/x", "From secret.img.", "secret.scp",
+                     "secret.exe"):
             for bad in (dict(gallery={"faults": text}), dict(description=text), dict(name=text), dict(version=text)):
                 with self.assertRaises(appgallery.GalleryError, msg=bad):
                     self.section({"Secret": manifest("Secret", **bad)})
+
+    def test_words_that_only_look_like_places(self):
+        """such as those of the real descriptions"""
+        for text in ("GUI designer / source generator", "C/C++ IDE", "It has no req.library.", "V3.1/V2.0, 16.5 or more",
+                     "It writes to PAR: or SER: only.", "The window Info... is empty."):
+            self.assertIn(text, self.section({"Secret": manifest("Secret", description=text)}))
 
     def test_sorted_by_name_whatever_the_rating_and_the_case(self):
         m = {n: manifest(n, gallery={"faults": "Wrong."}) for n in ("beta", "Alpha", "Gamma")}

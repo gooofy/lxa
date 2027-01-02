@@ -2,13 +2,16 @@
 
     python3 -m rdd compat [--run DIR] [--scenarios GLOB...] [--db apps/compat.yaml]
                           [--no-run] [-j N] [--fail-on-drop]
+    python3 -m rdd compat --relabel
     python3 -m rdd dashboard [--db apps/compat.yaml] [--out build/rdd/dashboard.html]
 
 ``compat`` twin-runs the app scenarios (``tests/scenarios/apps/*.yaml`` and the
 ``coverage: workflow`` ones of ``tests/scenarios/workflows/``) on
 lxa and the reference, compares them (``rdd report``), clusters the divergences
 (``rdd cluster``) and rewrites ``apps/compat.yaml``.  With ``--no-run`` it
-only consumes an existing run directory.
+only consumes an existing run directory.  ``--relabel`` runs nothing and rates
+nothing: it takes the names and versions of the apps from the manifests, after
+a wrong one was put right there.  Another version of a program is run again.
 
 Every rating is *derived*, never hand-written.  Per scenario:
 
@@ -379,6 +382,18 @@ def merge(old_db, evaluated, manifests, version, today=None):
     return {"generated": today, "ratings": _counts(apps.values()),
             "workflow_ratings": _counts(e for e in apps.values() if e["coverage"] == "workflow"),
             "apps": apps}
+
+
+def relabel(db, manifests):
+    """-> (the DB with the names and versions of the manifests, the changed apps).
+    Ratings, evidence and the versions of lxa stay."""
+    apps, changed = {}, []
+    for name, e in db["apps"].items():
+        m = manifests.get(name, e)
+        apps[name] = dict(e, name=m["name"], version=m["version"])
+        if apps[name] != e:
+            changed.append(name)
+    return dict(db, apps=apps), changed
 
 
 def _counts(entries):

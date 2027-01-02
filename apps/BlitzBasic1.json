@@ -1,7 +1,7 @@
 {
     "dir": "BlitzBasic1",
     "name": "Blitz Basic 1",
-    "version": "1.x",
+    "version": "2.0",
     "description": "BASIC compiler (Acid Software)",
     "executable": "blitzbasic",
     "kind": "gui",

@@ -1,7 +1,7 @@
 {
     "dir": "Cluster2",
     "name": "Cluster 2",
-    "version": "2.x",
+    "version": "2.00",
     "description": "Oberon-like compiler IDE (custom-rendered UI)",
     "executable": "bin/Cluster2/Editor",
     "kind": "gui",
