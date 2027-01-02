@@ -153,7 +153,7 @@ def entries(manifests, db, private=False):
                     else "start and more" if len(rated.get("scenarios", {})) > 1 else "start",
                     "tested": _tested(name, rated, words), "faults": _faults(name, rated, words),
                     "picture": words.get("picture", "%s on lxa" % m["name"]), "public": corpus.is_public(m),
-                    "no_picture": words.get("no_picture"), "program": _program(m), "demo": licence.get("demo"),
+                    "no_picture": words.get("no_picture"), "unlisted": words.get("unlisted"), "program": _program(m), "demo": licence.get("demo"),
                     "last_tested": rated.get("last_tested"),
                     "differs": bool(words.get("faults")) or rated["rating"] != "platinum"})
     return sorted(out, key=lambda e: (-compat.rank(e["rating"]), e["name"].casefold()))
@@ -208,14 +208,15 @@ def _check_names(text, manifests):
 def _others(manifests, db):
     """The entries of the rated apps that are not public, by name: one for each
     program and version.  Of several copies the one with the lowest rating
-    counts, and none when the public page has that version already."""
+    counts, and none when the public page has that version already.  A manifest
+    can say why its app is not to be listed (gallery.unlisted)."""
     def key(e):
         return e["name"].casefold(), e["version"].casefold()
     everything = entries(manifests, db, private=True)
     seen = {key(e) for e in everything if e["public"]}
     out = []
     for e in reversed(everything):          # the lowest rating first
-        if e["rating"] != compat.UNTESTED and key(e) not in seen:
+        if e["rating"] != compat.UNTESTED and not e["unlisted"] and key(e) not in seen:
             seen.add(key(e))
             out.append(e)
     return sorted(out, key=key)

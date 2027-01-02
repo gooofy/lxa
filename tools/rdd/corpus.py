@@ -60,7 +60,7 @@ START_CHECKS = {
 ALIAS_KEYS = {"dir", "alias_of", "notes"}
 # what the app gallery says about the app (rdd appgallery)
 LICENCE_KEYS = {"name", "stated_in", "demo"}
-GALLERY_KEYS = {"get", "install", "needs", "tested", "faults", "picture", "no_picture"}
+GALLERY_KEYS = {"get", "install", "needs", "tested", "faults", "picture", "no_picture", "unlisted"}
 # licenses (licence.name) that make a program free even if it is not shown publicly;
 # the last one is Asm-Pro's: "from now Open Source", by its author's word
 FREE_LICENCES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
@@ -147,6 +147,8 @@ def _check_shown(m, name):
             errs += ["%s: a public app needs %s.%s" % (name, field, k) for k in needed if k not in v]
         if v.get("demo") and "demo" not in str(m.get("name")).lower():
             errs.append("%s: the name of a demo version must say so" % name)
+        if "unlisted" in v and is_public(m):
+            errs.append("%s: gallery.unlisted is for an app that is not public" % name)
         if "picture" in v and "no_picture" in v:
             errs.append("%s: either gallery.picture or gallery.no_picture" % name)
         if field == "gallery" and not v.get("get", "https://").startswith("https://"):

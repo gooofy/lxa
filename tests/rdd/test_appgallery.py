@@ -372,6 +372,19 @@ class OtherPrograms(unittest.TestCase):
         m = {"Dark": manifest("Dark"), "Secret": manifest("Secret")}
         self.assertNotIn("Dark", self.section(m, Dark=rated("untested")))
 
+    def test_one_that_is_not_to_be_listed(self):
+        """Its manifest says why; the private page has it all the same."""
+        dev = manifest("Dev", name="Free", version="2.0a1", gallery={"unlisted": "An unreleased version."})
+        m = {"Dev": dev, "Secret": manifest("Secret")}
+        self.assertEqual(corpus.validate(dev, "Dev"), [])
+        text = self.section(m)
+        self.assertNotIn("2.0a1", text)
+        self.assertNotIn("unreleased", text)
+        self.assertIn("| Secret |", text)
+        self.assertEqual(len(appgallery.entries(m, database(m), private=True)), 2)
+        self.assertNotEqual(corpus.validate(free("Free", gallery=dict(GALLERY, unlisted="No.")), "Free"), [])
+        self.assertNotEqual(corpus.validate(manifest("Dev", gallery={"unlisted": ""}), "Dev"), [])
+
     def test_a_demo_is_named_as_one(self):
         demo = {"name": "commercial", "stated_in": "ReadMe", "demo": "cannot save"}
         self.assertNotEqual(corpus.validate(manifest("Secret", licence=demo), "Secret"), [])
@@ -501,7 +514,9 @@ class Committed(unittest.TestCase):
         apps = corpus.apps(self.manifests)
         self.assertEqual(sorted((r[0], r[1]) for r in rows),
                          sorted({(m["name"], m["version"]) for n, m in apps.items()
-                                 if m.get("public") is not True and self.db["apps"][n]["rating"] != "untested"}))
+                                 if m.get("public") is not True and self.db["apps"][n]["rating"] != "untested"
+                                 and "unlisted" not in m.get("gallery", {})}))
+        self.assertNotIn("0.9.0a1", self.text)
         self.assertEqual([r[0].casefold() for r in rows], sorted(r[0].casefold() for r in rows))
         free_ones = {(m["name"], m["version"]) for m in apps.values() if m.get("public") is True}
         self.assertFalse(free_ones & {(r[0], r[1]) for r in rows})

@@ -91,7 +91,7 @@ its terms let anybody pass on the whole program, and it asks for a donation only
 `doc/apps.md`: name, version, `description`, rating, what was rated and with
 which lxa, and below the table `gallery.faults`. There is one row for each
 `name` and `version`; what the page has as a free app already, and what is
-`untested`, is left out. So `name`, `version`, `description` and
+`untested` or has `gallery.unlisted`, is left out. So `name`, `version`, `description` and
 `gallery.faults` are on the public page for every app. They must not have an
 address, a link, a file name of a disk or an archive, a path, a serial number,
 or a word on where a copy came from or its state; the generator refuses what it
@@ -120,6 +120,7 @@ do not repeat reference runs when they change.
 | `faults` | What is wrong, one short sentence for users, from recorded evidence (pictures, goldens, the roadmap). Required for silver, bronze and garbage, and for gold in an app that is not public. `doc/apps.md` shows it for every app. Nothing is wrong: leave it out, and say in `tested` what was not tried. |
 | `picture` | What the picture shows (its alternative text). |
 | `no_picture` | In place of `picture`: why the public page has none, one sentence for users. The program's picture then goes to the private gallery only. |
+| `unlisted` | Why an app that is not public is not among the "Other programs" either, such as an unreleased version. The public page shows neither the app nor the reason. |
 
 **Alias manifests.** A directory that merely duplicates another app (e.g. the
 case-variant symlinks `DOPUS`, `SYSINFO`, `KP2`) gets

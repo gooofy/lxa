@@ -33,6 +33,7 @@
     },
     "gallery": {
         "tested": "An example was opened with the file requester and saved under a new name; the saved file is the same as on AmigaOS 3.1.",
-        "picture": "AQB with a short BASIC program in the editor and the window it draws into"
+        "picture": "AQB with a short BASIC program in the editor and the window it draws into",
+        "unlisted": "An unreleased version; the public page has the released one, AQB-0.8.2."
     }
 }

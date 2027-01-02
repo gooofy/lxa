@@ -2,7 +2,7 @@
 
 Amiga programs that run on lxa, with a rating of how well. The authors of those in the overview gave them away free of charge; the terms are in each entry. They were rated with lxa 0.15.0 to 0.17.0.
 
-The results of 30 more, most of them commercial, are in a table without pictures: [Other programs](#other-programs).
+The results of 29 more, most of them commercial, are in a table without pictures: [Other programs](#other-programs).
 
 **The programs are not part of lxa.** To try one:
 
@@ -326,7 +326,6 @@ These programs are sold, their terms are not known to us, or they are other vers
 | AmiBlitz3 | 3.7.4 | BASIC compiler with its own editor | Gold | workflow | 0.15.0 |
 | AmigaBASIC | 1.2 | Microsoft BASIC interpreter for the Amiga | Gold | workflow | 0.17.0 |
 | AmigaOberon (OEd) | 3.10 | Oberon-2 compiler with the OEd editor | Silver | workflow | 0.15.0 |
-| AQB | 0.9.0a1 | BASIC compiler with integrated editor | Platinum | workflow | 0.15.0 |
 | Art Department Professional | 2.5.1 | ASDG image processing | Platinum | workflow | 0.17.0 |
 | Asm-Pro | 1.17 | 68000 assembler with its own editor | Platinum | start and more | 0.15.0 |
 | Aztec C | 5.x | Manx Aztec C compiler (command line) | Platinum | workflow | 0.17.0 |
