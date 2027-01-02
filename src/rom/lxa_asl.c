@@ -389,12 +389,13 @@ static void parse_fo_tags(struct LXAFontRequester *fo, struct TagItem *tagList)
             case ASLFO_InitialFlags:
                 fo->fo_InitialFlags = (UBYTE)tag->ti_Data;
                 break;
-            /* the two heights are stored and not used yet (roadmap Phase 258) */
             case ASLFO_MinHeight:
-                fo->fo_MinHeight = (UWORD)tag->ti_Data;
-                break;
             case ASLFO_MaxHeight:
-                fo->fo_MaxHeight = (UWORD)tag->ti_Data;
+                LXA_UNIMPLEMENTED("asl", "AslRequest", "partial: ASLFO_MinHeight and ASLFO_MaxHeight do not limit the sizes of the font requester (Phase 258)");
+                if (tag->ti_Tag == ASLFO_MinHeight)
+                    fo->fo_MinHeight = (UWORD)tag->ti_Data;
+                else
+                    fo->fo_MaxHeight = (UWORD)tag->ti_Data;
                 break;
             case ASLFO_Window:
                 fo->fo_Window = (struct Window *)tag->ti_Data;
