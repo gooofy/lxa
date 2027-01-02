@@ -5,9 +5,9 @@
 # Each divergence names the roadmap phase that owns it (231 = triage).
 generated: '2027-01-02'
 ratings:
-  platinum: 24
+  platinum: 25
   gold: 9
-  silver: 12
+  silver: 11
   bronze: 1
   garbage: 0
   untested: 1
@@ -22,24 +22,18 @@ apps:
   ACE:
     name: ACE BASIC (AIDE)
     version: 2.4b / AIDE 2.04
-    rating: silver
+    rating: platinum
     coverage: startup
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/ace.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
+          startup: pixels
         coverage: startup
-        rating: silver
-    divergences:
-    - signature: gadget geometry (height) differs
-      phase: 286
-      owned: true
-    - signature: gadget geometry (top) differs
-      phase: 286
-      owned: true
+        rating: platinum
+    divergences: []
   ADPro:
     name: Art Department Professional
     version: 2.5.1
@@ -586,7 +580,7 @@ apps:
     version: 2.x
     rating: silver
     coverage: workflow
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/btii.yaml:
         lxa: ok
@@ -599,14 +593,14 @@ apps:
         lxa: ok
         ref: ok
         verdicts:
-          loaded: pixels
+          loaded: identical
         coverage: workflow
-        rating: gold
+        rating: platinum
       tests/scenarios/workflows/beckertext2.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          reloaded: pixels
+          reloaded: identical
           saved: files
           typed: identical
         coverage: workflow
@@ -991,7 +985,7 @@ apps:
     version: '3.0'
     rating: platinum
     coverage: startup
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/gadtoolsbox3.yaml:
         lxa: ok
@@ -1911,27 +1905,19 @@ apps:
     version: '3.11'
     rating: silver
     coverage: startup
-    last_tested: 0.15.0
+    last_tested: 0.17.0
     scenarios:
       tests/scenarios/apps/snoopdos.yaml:
         lxa: ok
         ref: ok
         verdicts:
-          startup: tree
+          startup: pixels
+        reason: more than 0.5 % of the pixels differ in startup
         coverage: startup
         rating: silver
     divergences:
-    - signature: item geometry (width) differs
-      phase: 286
-      owned: true
     - signature: 'app-snoopdos: Text() strings missing in lxa'
       phase: 259
-      owned: true
-    - signature: 'item.flags: lxa adds 0x100'
-      phase: 286
-      owned: true
-    - signature: 'item.flags: lxa lacks 0x100'
-      phase: 286
       owned: true
   Sonix2:
     name: Sonix

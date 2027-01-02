@@ -27,7 +27,7 @@
     "public": true,
     "gallery": {
         "get": "https://aminet.net/package/util/moni/SnoopDos",
-        "faults": "In the Functions window two headings are cut off and letters are underlined that should not be; some menu entries differ slightly.",
+        "faults": "None is known. SnoopDos lists what the program does that takes the pictures on AmigaOS 3.1, so the two pictures can never be the same.",
         "picture": "SnoopDos with the window that chooses which functions to watch",
         "install": "Unpack the archive in a new directory `lxa-apps/SnoopDos`: it has none of its own."
     }

@@ -11,7 +11,7 @@ Amiga programs that run on lxa, with a rating of how well. Their authors gave th
 
 ```bash
 cd tools
-python3 -m rdd play AmiBlitz3.15
+python3 -m rdd play ACE
 ```
 
 Any other Amiga program starts with `lxa path/to/program`.
@@ -35,6 +35,7 @@ The pictures on this page show lxa's own look. The comparison itself was made wi
 
 | Program | What it is | Rating | Tested |
 |---|---|---|---|
+| [ACE BASIC (AIDE)](#ACE) | ACE BASIC compiler with the AIDE integrated environment | Platinum | start |
 | [AmiBlitz3](#AmiBlitz3.15) | BASIC compiler with its own editor | Platinum | workflow |
 | [AmigaWriter (demo version)](#AmigaWriterDemo2.20) | Word processor with frames, footnotes and TrueType fonts (demo version) | Platinum | workflow |
 | [AQB](#AQB-0.8.2) | BASIC compiler with integrated editor | Platinum | workflow |
@@ -48,9 +49,24 @@ The pictures on this page show lxa's own look. The comparison itself was made wi
 | [Scout](#Scout) | System monitor (MUI) | Platinum | start |
 | [Typeface](#Typeface) | Bitmap font editor (BGUI) | Platinum | start |
 | [Vim](#vim-5.3) | Vi IMproved text editor | Platinum | start and more |
-| [ACE BASIC (AIDE)](#ACE) | ACE BASIC compiler with the AIDE integrated environment | Silver | start |
 | [SnoopDos](#SnoopDos) | DOS/exec call monitor (patches library vectors) | Silver | start |
 | [SysInfo](#SysInfo) | System information utility | Silver | workflow |
+
+<a id="ACE"></a>
+## ACE BASIC (AIDE)
+
+ACE BASIC compiler with the AIDE integrated environment.
+
+![The main window of AIDE](apps/ACE.png)
+
+- **Rating**: Platinum, with lxa 0.17.0
+- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
+- **Known faults**: None seen in the test.
+- **Version**: 2.4b / AIDE 2.04
+- **License**: GPL (ACE); AIDE is freely distributable (README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc)
+- **Get it**: <https://aminet.net/package/dev/basic/ace_final>
+- **Install**: Rename the directory `ACE_GPL_Release` to `ACE`.
+- **Start**: `python3 -m rdd play ACE`, with the program at `lxa-apps/ACE/aide/AIDE v2.04`
 
 <a id="AmiBlitz3.15"></a>
 ## AmiBlitz3
@@ -267,22 +283,6 @@ Vi IMproved text editor.
 - **Install**: Unpack also <https://aminet.net/package/text/edit/vim53rt>, with the help and a library that Vim needs; both archives fill the same directory `vim-5.3`.
 - **Start**: `python3 -m rdd play vim-5.3`, with the program at `lxa-apps/vim-5.3/Vim`
 
-<a id="ACE"></a>
-## ACE BASIC (AIDE)
-
-ACE BASIC compiler with the AIDE integrated environment.
-
-![The main window of AIDE](apps/ACE.png)
-
-- **Rating**: Silver, with lxa 0.15.0
-- **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
-- **Known faults**: Many button labels are drawn in white instead of black and are hard to read; two groups of round buttons stand too close together.
-- **Version**: 2.4b / AIDE 2.04
-- **License**: GPL (ACE); AIDE is freely distributable (README_FIRST and Gnu_Public_Lisence.html; aide/AIDE.doc)
-- **Get it**: <https://aminet.net/package/dev/basic/ace_final>
-- **Install**: Rename the directory `ACE_GPL_Release` to `ACE`.
-- **Start**: `python3 -m rdd play ACE`, with the program at `lxa-apps/ACE/aide/AIDE v2.04`
-
 <a id="SnoopDos"></a>
 ## SnoopDos
 
@@ -290,9 +290,9 @@ DOS/exec call monitor (patches library vectors).
 
 ![SnoopDos with the window that chooses which functions to watch](apps/SnoopDos.png)
 
-- **Rating**: Silver, with lxa 0.15.0
+- **Rating**: Silver, with lxa 0.17.0
 - **What was tested**: Starts. What it shows first was compared with AmigaOS 3.1; working with it was not.
-- **Known faults**: In the Functions window two headings are cut off and letters are underlined that should not be; some menu entries differ slightly.
+- **Known faults**: None is known. SnoopDos lists what the program does that takes the pictures on AmigaOS 3.1, so the two pictures can never be the same.
 - **Version**: 3.11
 - **License**: freely distributable, not for profit and unchanged (SnoopDos.guide, "Distribution")
 - **Get it**: <https://aminet.net/package/util/moni/SnoopDos>

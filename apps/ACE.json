@@ -41,7 +41,6 @@
     "public": true,
     "gallery": {
         "get": "https://aminet.net/package/dev/basic/ace_final",
-        "faults": "Many button labels are drawn in white instead of black and are hard to read; two groups of round buttons stand too close together.",
         "picture": "The main window of AIDE",
         "install": "Rename the directory `ACE_GPL_Release` to `ACE`."
     }
