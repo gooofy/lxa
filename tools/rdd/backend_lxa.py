@@ -36,7 +36,8 @@ def boot(scn, tmp, app_dir, build, epoch=0, look=None):
     of the runs before it, as on the reference, which goes on running, and
     `epoch` lets its clock go on from there.  `look` is the original look, with
     nothing left out, or None: lxa's own (pylxa.own_look())."""
-    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch, look=look, whole=look is not None)
+    lxa = Lxa(build=build, home=os.path.join(tmp, "home"), epoch=epoch, look=look, whole=look is not None,
+              wall_clock=bool(scn.wall_clock))
     # the reference's agent sends its events to input.device: only a click with
     # `hold` is one of the machine's own mouse there
     lxa.mouse_in_hardware(False)

@@ -179,10 +179,13 @@ class Lxa:
     (doc/look.md) or "own", without it own_look(): LookError if lxa cannot use it,
     or if it must be `whole` and leaves something out.  An empty one leaves the
     choice to liblxa, which asks LXA_LOOK and goes on with lxa's own look, as for
-    the user.  `self.look` is the file that lxa really uses, or "own"."""
+    the user.  `self.look` is the file that lxa really uses, or "own".
+    `wall_clock`: time passes as for the user, for a program that measures how
+    fast it runs; no two runs are the same then."""
 
     def __init__(self, build=None, rootless=False, strict_unimplemented=False,
-                 apps=None, extra_assigns=None, home=None, epoch=0, look=None, whole=False):
+                 apps=None, extra_assigns=None, home=None, epoch=0, look=None, whole=False,
+                 wall_clock=False):
         self.build = build or os.environ.get("LXA_BUILD", os.path.join(ROOT, "build"))
         self.lib = _library(self.build)
         self._prototypes()
@@ -191,7 +194,7 @@ class Lxa:
         os.environ.setdefault("LXA_PREFIX", os.path.normpath(os.path.join(ROOT, "..", "..", "usr")))
         self._rom = _rom(self.build).encode()
         cfg = LxaConfig(rom_path=self._rom, headless=True, rootless=rootless,
-                        strict_unimplemented=strict_unimplemented, epoch_secs=epoch,
+                        strict_unimplemented=strict_unimplemented, epoch_secs=epoch, realtime_clock=wall_clock,
                         rtg=os.environ.get("LXA_RTG") == "1", look=os.fsencode(look))
         if self.lib.lxa_init(ctypes.byref(cfg)) != 0:
             raise RuntimeError("lxa_init failed")
@@ -201,6 +204,7 @@ class Lxa:
             self.lib.lxa_shutdown()
             raise LookError(look, reason.value.decode("utf-8", "replace"))
         self._open = True
+        self.wall_clock = not self.lib.lxa_is_deterministic()       # also by LXA_REALTIME_CLOCK
         # same standard assigns as the GTest fixtures (tests/drivers/lxa_test.h)
         # LXA_SYSTEM_DIR: a system directory the caller made for untrusted
         # programs (mass runs); what installers write into its LIBS: stays
@@ -326,6 +330,7 @@ class Lxa:
             "lxa_set_volume_name": (ctypes.c_bool, [ctypes.c_char_p, ctypes.c_char_p]),
             "lxa_get_exception_log": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int]),
             "lxa_is_idle": (ctypes.c_bool, []),
+            "lxa_is_deterministic": (ctypes.c_bool, []),
             "lxa_program_exited": (ctypes.c_bool, []),
             "lxa_program_loaded": (ctypes.c_bool, []),
             "lxa_wait_program_exit": (ctypes.c_bool, [ctypes.c_int]),
@@ -509,6 +514,11 @@ class Lxa:
         """Run until every task waits (like lxaprobe WAIT_IDLE), at most
         timeout_ms of emulated time; a program that draws for longer than
         one batch of `iterations` slices is waited for, not cut short."""
+        if self.wall_clock:
+            # lxa_run_until_idle() adds vertical blanks, and a frame mostly ends
+            # within an interrupt here, when lxa_is_idle() says no
+            self.frames(5)
+            return
         start = self.lib.lxa_get_time_us()
         while True:
             n = self.lib.lxa_run_until_idle(iterations, 100000)
@@ -549,7 +559,11 @@ class Lxa:
         for n in bits:
             held |= 1 << n
             self.lib.lxa_inject_key(0x60 + n, held, True)
-        done = self.lib.lxa_inject_mouse_click(x, y, button)
+        if self.wall_clock:     # lxa_inject_mouse_click() adds vertical blanks
+            done = self.hold_button(x, y, button, 2)
+            self.frames(2)
+        else:
+            done = self.lib.lxa_inject_mouse_click(x, y, button)
         for n in bits:
             held &= ~(1 << n)
             self.lib.lxa_inject_key(0x60 + n, held, False)
@@ -572,7 +586,7 @@ class Lxa:
         self.frames(2)
         self.lib.lxa_inject_mouse(x, y, button, 1)
         self.frames(frames)
-        self.lib.lxa_inject_mouse(x, y, 0, 1)
+        return self.lib.lxa_inject_mouse(x, y, 0, 1)
 
     def type(self, text, burst=False):
         """A key every 5 frames, like lxaprobe's TYPE; `burst`: as fast as the

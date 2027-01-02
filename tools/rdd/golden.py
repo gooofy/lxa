@@ -456,6 +456,15 @@ def _by_colour_problems(paths):
     return problems
 
 
+def _wall_clock_problems(paths):
+    """Scenarios on the host's clock whose results would be compared: all but
+    those for the pictures of the app gallery."""
+    gallery = os.path.join(ROOT, "tests", "scenarios", "gallery")
+    return ["%s: wall_clock is only for the pictures of the app gallery, because no two runs are the same"
+            % os.path.relpath(p, ROOT) for p in paths
+            if os.path.isfile(p) and os.path.dirname(p) != gallery and Scenario(p).wall_clock]
+
+
 def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
     """Every golden is well-formed, every phase it names is scheduled, no
     captures that are kept outside of the repository are in it, and those that
@@ -508,7 +517,7 @@ def lint(root=GOLDEN_ROOT, roadmap=os.path.join(ROOT, "roadmap.md")):
     scenarios = [os.path.join(d, "scenario.yaml") for d in all_goldens(root)]
     if root == GOLDEN_ROOT:
         scenarios += glob.glob(os.path.join(ROOT, "tests", "scenarios", "**", "*.yaml"), recursive=True)
-    problems += _by_colour_problems(scenarios)
+    problems += _by_colour_problems(scenarios) + _wall_clock_problems(scenarios)
     if root == GOLDEN_ROOT:
         from rdd import cluster
         problems += cluster.lint_owners(roadmap=roadmap)

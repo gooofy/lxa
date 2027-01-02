@@ -155,7 +155,8 @@ int lxa_run_cycles(int cycles);
  * Run the emulation for `frames` VBlank frames of emulated time
  * (Phase 201).  In deterministic mode one frame is exactly
  * cycles_per_frame emulated cycles; idle time is skipped, so a frame in
- * which every task waits costs almost no wall time.
+ * which every task waits costs almost no wall time.  On the wall clock it
+ * runs for `frames` fiftieths of a second.
  *
  * @return 0 if still running, non-zero if program has exited
  */

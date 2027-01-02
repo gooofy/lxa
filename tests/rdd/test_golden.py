@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rdd import appfiles, backend_lxa, captures, compare, golden, scenario  # noqa: E402
+from rdd.scenario import Scenario, ScenarioError  # noqa: E402
 from test_compare import DEFAULT_LOOK, UNUSABLE, make_bundle  # noqa: E402
 
 PENS_REF = bytes([0] * 512)
@@ -265,6 +266,27 @@ class Golden(unittest.TestCase):
             with open(path, "w") as f:
                 f.write("name: %s\napp: {sample: SimpleGad}\nsteps:\n  - launch\n  - snapshot: {name: a%s}\n" % (name, option))
             self.assertEqual(len(golden._by_colour_problems([path])), n, (name, option))
+
+    def test_lint_wants_the_wall_clock_for_gallery_pictures_only(self):
+        """what runs on the host's clock is never the same twice"""
+        path = os.path.join(self.d, "s.yaml")
+        for option, n in (('wall_clock: "why"\n', 1), ("", 0)):
+            with open(path, "w") as f:
+                f.write(option + "app: {sample: SimpleGad}\nsteps:\n  - launch\n  - frames: 9\n")
+            self.assertEqual(len(golden._wall_clock_problems([path])), n, option)
+        self.assertEqual(golden._wall_clock_problems([os.path.join(ROOT, "tests/scenarios/gallery/SysInfo.yaml")]), [])
+
+    def test_wall_clock_says_why_and_takes_frames(self):
+        path = os.path.join(self.d, "s.yaml")
+        for clock, step, good in (('"why"', "frames: 9", True), ("true", "frames: 9", False), ('" "', "frames: 9", False),
+                                  ('"why"', "wait_idle: {timeout: 9}", False)):
+            with open(path, "w") as f:
+                f.write("wall_clock: %s\napp: {sample: SimpleGad}\nsteps:\n  - launch\n  - %s\n" % (clock, step))
+            if good:
+                self.assertEqual(Scenario(path).wall_clock, "why")
+            else:
+                with self.assertRaises(ScenarioError, msg=(clock, step)):
+                    Scenario(path)
 
     def test_known_colours_are_a_ratchet(self):
         wrong, other = self.colours((3, (9, 9, 9))), self.colours((3, (8, 8, 8)))

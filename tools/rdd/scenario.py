@@ -38,6 +38,10 @@ A scenario is one YAML file, executed unchanged on both backends:
                                         # lines of the program's output (a regular
                                         # expression) shows AmigaOS' artwork; a golden
                                         # compares it only together with its pictures
+    wall_clock: "why"                   # optional: lxa runs on the host's clock, as
+                                        # for the user.  Only for pictures of the app
+                                        # gallery (golden --lint): no two runs are
+                                        # the same.  Takes frames, not wait_idle
     # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -279,6 +283,9 @@ class Scenario:
             raise ScenarioError("%s: keymaps must be wb31" % path)
         self.wb31 = bool(doc.get("wb31", False))
         self.look_lines = self._look_lines(path, doc["prints_look"]) if "prints_look" in doc else None
+        self.wall_clock = doc.get("wall_clock")
+        if "wall_clock" in doc and not (isinstance(self.wall_clock, str) and self.wall_clock.strip()):
+            raise ScenarioError("%s: wall_clock needs a text that says why" % path)
         self.prefs = doc.get("prefs")
         if self.prefs and not os.path.isdir(self.prefs_dir()):
             raise ScenarioError("%s: prefs directory %s missing" % (path, self.prefs))
@@ -338,6 +345,8 @@ class Scenario:
         first = [k for k, _ in self.steps if k != "trace"]
         if not first or first[0] != "launch":
             raise ScenarioError("%s: the first step must be launch (trace may precede it)" % path)
+        if self.wall_clock and any(k == "wait_idle" for k, _ in self.steps):
+            raise ScenarioError("%s: on the wall_clock use frames, not wait_idle" % path)
         for kind, args in self.steps:
             if kind == "key" and "hold" in args and (args["rawkey"] not in HOST_KEYS or "qualifier" in args):
                 raise ScenarioError("%s: key with hold takes one of the rawkeys %s and no qualifier"

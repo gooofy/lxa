@@ -235,6 +235,23 @@ TEST_F(RealtimeClockTest, RealtimeClockIsOptIn)
     EXPECT_TRUE(rc == 0 || rc == 10) << out;
 }
 
+extern "C" int lxa_get_vblank_count(void);      /* lxa_api.c */
+
+TEST_F(RealtimeClockTest, FramesAreFiftiethsOfASecond)
+{
+    /* ... with one vertical blank each, also while a program is busy: it may
+     * measure its speed by them.  A host under load may lose some. */
+    ASSERT_EQ(lxa_load_program("SYS:Tests/Probes/exec/turns", ""), 0);
+    uint64_t start = lxa_get_time_us();
+    int blanks = lxa_get_vblank_count();
+    lxa_run_frames(50);
+    blanks = lxa_get_vblank_count() - blanks;
+    double frames = (lxa_get_time_us() - start) / 20000.0;
+    EXPECT_GE(frames, 50);
+    EXPECT_GT(blanks, 5);
+    EXPECT_LE(blanks, frames + 2);
+}
+
 TEST_F(RealtimeClockTest, CiaInterruptsFasterThanTheIdleSleep)
 {
     /* an idle host sleeps 1 ms at a time: at most 1000 a second came

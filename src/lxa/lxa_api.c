@@ -861,10 +861,22 @@ int lxa_run_frames(int frames)
 {
     if (!g_api_initialized || !g_running) return 1;
 
+    if (!vclock_deterministic()) {
+        /* On the wall clock: slices as short as lxa's own, and no vertical
+         * blank but the 50 a second of the host's timer.  The ones that
+         * lxa_run_cycles() adds by cycles come many times as often, so a
+         * program that measures its speed by them would find it far too low. */
+        uint64_t end = vclock_now_us() + (uint64_t)(frames > 0 ? frames : 0) * TIMER_INTERVAL_US;
+        while (g_running && vclock_now_us() < end) {
+            s_cycles_since_auto_vblank = 0;
+            if (lxa_run_cycles(1000) != 0)
+                break;
+        }
+        return g_running ? 0 : 1;
+    }
+
     for (int i = 0; i < frames && g_running; i++) {
-        uint32_t c = vclock_deterministic() ? vclock_cycles_to_next_frame()
-                                            : vclock_cycles_per_frame();
-        if (lxa_run_cycles((int)c) != 0)
+        if (lxa_run_cycles((int)vclock_cycles_to_next_frame()) != 0)
             break;
     }
     return g_running ? 0 : 1;

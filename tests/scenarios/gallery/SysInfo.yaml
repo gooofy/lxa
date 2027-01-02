@@ -1,8 +1,12 @@
+# The page after SPEED, with its benchmark.  Its numbers, and the comment, are those
+# that a user gets on this computer; nothing compares them.  Gadget ID of SPEED: 2.
 name: picture-sysinfo
 prefs: tests/prefs/laced
+wall_clock: "SysInfo measures how fast it runs; on the virtual clock that is always an Amiga of 25 MHz"
 app: {manifest: SysInfo, writable: true}
 steps:
   - launch
-  - frames: 150
-  - frames: 100
+  - frames: 250
+  - click: {gadget_id: 2}
+  - frames: 1000                            # 20 seconds; it needs less than 12
   - snapshot: picture
