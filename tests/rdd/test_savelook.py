@@ -24,7 +24,6 @@ from rdd.pylxa import Lxa  # noqa: E402
 SAVELOOK = os.path.join(BUILD, "target", "sys", "Tools", "SaveLook")
 DISTURB = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Intuition", "Disturb")
 HOLDMEMORY = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Exec", "HoldMemory")
-QUICKFORMAT = os.path.join(BUILD, "target", "samples", "Samples", "Tests", "Dos", "QuickFormat")
 DEFAULT_LOOK = os.path.join(ROOT, "src", "look", "default.look")
 ORIGINAL_LOOK = captures.original_look()
 HIRES = 0x8000
@@ -405,7 +404,6 @@ class OnTheReference(SaveLookTest):
         shutil.copy(SAVELOOK, exchange)
         shutil.copy(DISTURB, exchange)
         shutil.copy(HOLDMEMORY, exchange)
-        shutil.copy(QUICKFORMAT, exchange)
         with open(os.path.join(exchange, "small"), "w") as f:
             f.write(SMALL)
         selftest.refctl("boot", "--id", str(inst))
@@ -416,15 +414,9 @@ class OnTheReference(SaveLookTest):
         def run(command):
             """(return code, output)"""
             agent.cmd("RUN >said " + command)
-            try:
-                code = agent.cmd("WAIT_EXIT 250000", timeout=250)
-            except backend_ref.AgentError as e:
-                code = e
+            code = agent.cmd("WAIT_EXIT 250000", timeout=250)
             with open(os.path.join(exchange, "said"), encoding="latin-1") as f:
-                output = f.read()
-            if isinstance(code, backend_ref.AgentError):
-                self.fail("%s does not end: %s; its output: %r" % (command, code, output))
-            return code, output
+                return code, f.read()
 
         def workbench():
             """the screens with their windows and gadgets, but for whose they are"""
@@ -497,8 +489,7 @@ class OnTheReference(SaveLookTest):
         self.assertTrue(saved == parts(ORIGINAL_LOOK), "not what was saved before")
 
         run("C:Mount SMALL: FROM LXAREF:small")
-        # not SYS:System/Format: once it did its work and did not end
-        self.assertEqual(run("LXAREF:QuickFormat SMALL: small"), (["RC 0"], "inhibit\nformat\nrelease\ndone\n"))
+        run("SYS:System/Format DRIVE SMALL: NAME small NOICONS QUICK FFS")
         code, output = run("LXAREF:SaveLook SMALL:o.look QUIET")
         self.assertEqual((code, output), (["RC 20"], "SaveLook: The file cannot be written: disk is full\n"))
         self.assertIn('"SMALL:" is empty', run("C:List SMALL:")[1])

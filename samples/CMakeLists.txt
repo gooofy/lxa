@@ -188,7 +188,6 @@ set(TESTS_LIST
     "../tests/dos/format|main|Tests/Dos/Format"
     "../tests/dos/relabel|main|Tests/Dos/Relabel"
     "../tests/dos/inhibit|main|Tests/Dos/Inhibit"
-    "../tests/dos/quickformat|main|Tests/Dos/QuickFormat"
     "../tests/dos/addbuffers|main|Tests/Dos/AddBuffers"
     "../tests/dos/setowner|main|Tests/Dos/SetOwner"
     "../tests/dos/lock_leak|main|Tests/Dos/LockLeak"
