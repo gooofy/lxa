@@ -34,7 +34,7 @@
         "get": "https://aminet.net/package/util/moni/SysInfo",
         "tested": "The pages for memory, boards and disk drives were opened, the lists of libraries and devices shown, the instruction cache switched off and on, the speed measured and the window for printing opened. Apart from the faults below, all looks the same as on AmigaOS 3.1; the measured numbers were not compared.",
         "faults": "The MMU is shown as not in use, no expansion boards are found, the lists of libraries, devices, resources, ports and tasks differ, and so do some addresses in memory. The speed it measures depends on your computer. The clock rate it then gives, 7.09 MHz, is wrong on any fast computer, with AmigaOS 3.1 in an emulator, too.",
-        "no_picture": "No picture: the program draws labels in letters like those of AmigaOS, which are not shown here.",
+        "picture": "SysInfo 4.4 after its speed test; the numbers depend on the computer that lxa runs on",
         "install": "Make the directory `lxa-apps/SysInfo/bin` and unpack the archive there, so that its directory `SysInfo` is in `bin`."
     }
 }

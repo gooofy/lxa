@@ -304,7 +304,7 @@ DOS/exec call monitor (patches library vectors).
 
 System information utility.
 
-*No picture: the program draws labels in letters like those of AmigaOS, which are not shown here.*
+![SysInfo 4.4 after its speed test; the numbers depend on the computer that lxa runs on](apps/SysInfo.png)
 
 - **Rating**: Silver, with lxa 0.17.0
 - **What was tested**: Workflow. The pages for memory, boards and disk drives were opened, the lists of libraries and devices shown, the instruction cache switched off and on, the speed measured and the window for printing opened. Apart from the faults below, all looks the same as on AmigaOS 3.1; the measured numbers were not compared.

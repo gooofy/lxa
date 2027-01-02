@@ -209,7 +209,7 @@ class FinderTest(unittest.TestCase):
 
     def test_the_exceptions_are_these(self):
         """Each was decided by a person; the pictures are the ones that were looked at."""
-        self.assertEqual(list(artwork.EXCEPTIONS), ["doc/apps/ProTracker4.1.png"])
+        self.assertEqual(list(artwork.EXCEPTIONS), ["doc/apps/ProTracker4.1.png", "doc/apps/SysInfo.png"])
         for name, sha256 in artwork.EXCEPTIONS.items():
             with open(os.path.join(ROOT, name), "rb") as f:
                 self.assertEqual(hashlib.sha256(f.read()).hexdigest(), sha256, name)

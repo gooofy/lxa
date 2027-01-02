@@ -522,7 +522,10 @@ TO_DO = ()
 # - ProTracker4.1.png: the letters found are the program's.  It has them in its own data and draws them
 #   itself, whatever lxa's look is; they are not lxa's artwork.  That its picture is shown was decided
 #   on 2026-12-31.  Its mouse pointer, of which the same is true, is out of the picture.
-EXCEPTIONS = {"doc/apps/ProTracker4.1.png": "25591afb4f191407cfccc777ec42f04ccdfbfcd1b7c7a31f6a4129ea1d8bd425"}
+# - SysInfo.png: the letters of its labels are the program's, which draws them without Text(), whatever
+#   lxa's look is.  Decided on 2027-01-02.
+EXCEPTIONS = {"doc/apps/ProTracker4.1.png": "25591afb4f191407cfccc777ec42f04ccdfbfcd1b7c7a31f6a4129ea1d8bd425",
+              "doc/apps/SysInfo.png": "0e4be3fa9e23dca18c56c387069f950158c68d91408cce0720d436090ce5d1b5"}
 
 
 def differences(original, own):
