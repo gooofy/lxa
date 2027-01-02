@@ -179,7 +179,7 @@ def _check_names(text, manifests):
     text = without_longer_names(text, manifests)
     public = {m["name"].casefold() for m in manifests.values() if corpus.is_public(m)}
     for name, m in manifests.items():
-        if isinstance(m, dict) and not corpus.is_public(m):
+        if isinstance(m, dict) and not corpus.is_public(manifests.get(m.get("alias_of"), m)):
             names = {name, m.get("dir", name), m.get("name", name)} | set(m.get("also_called", ()))
             if m.get("name", "").casefold() in public:
                 # an old version of a free program: its directory has the program's name
@@ -192,6 +192,7 @@ def _check_names(text, manifests):
 def render_public(manifests, db):
     """The text of doc/apps.md."""
     shown = entries(manifests, db)
+    several = len({e["last_tested"] for e in shown if e["last_tested"]}) > 1     # then each entry says which
     lines = [
         "# Applications on lxa", "",
         "Amiga programs that run on lxa, with a rating of how well. Their authors gave them away free of charge; "
@@ -222,7 +223,8 @@ def render_public(manifests, db):
     for e in shown:
         lines += ["", '<a id="%s"></a>' % e["app"], "## %s" % e["name"], "", e["description"] + ".", "",
                   "*%s*" % e["no_picture"] if e["no_picture"] else "![%s](apps/%s.png)" % (e["picture"], e["app"]), "",
-                  "- **Rating**: %s" % e["rating"].capitalize(),
+                  "- **Rating**: %s%s" % (e["rating"].capitalize(),
+                                          ", with lxa %s" % e["last_tested"] if several and e["last_tested"] else ""),
                   "- **What was tested**: %s" % e["tested"],
                   "- **Known faults**: %s" % e["faults"],
                   "- **Version**: %s" % e["version"],

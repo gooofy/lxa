@@ -115,7 +115,19 @@ class PublicPage(Base):
                                            Other=dict(rated(), last_tested=other),
                                            Secret=dict(rated(), last_tested="0.17.0")))
             with open(self.page) as f:
-                self.assertIn(text, f.read())
+                page = f.read()
+            self.assertIn(text, page)
+            # an entry names its own only when they differ
+            self.assertEqual(re.findall(r"\*\*Rating\*\*: (.*)", page),
+                             ["Gold"] * 2 if other == "0.9.0" else ["Gold, with lxa 0.9.0", "Gold, with lxa 0.10.0"])
+
+    def test_an_alias_is_as_public_as_its_app(self):
+        """its name is often that of the app, in other letters"""
+        self.picture("Free")
+        secret, alias = manifest("Secret"), {"dir": "FREE", "alias_of": "Free"}
+        self.write({"Free": free("Free"), "FREE_alias": alias})
+        with self.assertRaises(appgallery.GalleryError):
+            self.write({"Free": free("Free"), "FREE_alias": dict(alias, alias_of="Secret"), "Secret": secret})
 
     def test_a_text_that_names_a_private_app_is_refused(self):
         self.picture("Free")
@@ -385,7 +397,7 @@ class Committed(unittest.TestCase):
         self.assertEqual({f for f in os.listdir(appgallery.PUBLIC_PICTURES)}, {n + ".png" for n in public if "no_picture" not in apps[n]["gallery"]})
         shown = {apps[n]["name"] for n in public}
         for n, m in self.manifests.items():
-            if n not in public:
+            if m.get("alias_of", n) not in public:
                 words = {n, m.get("name", n), m["dir"], *m.get("also_called", ())}
                 if words & shown:       # another version of a public app
                     words = (set() if corpus.is_free(m) else words - shown) | {m["version"]}
