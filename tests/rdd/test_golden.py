@@ -279,7 +279,8 @@ class Golden(unittest.TestCase):
     def test_wall_clock_says_why_and_takes_frames(self):
         path = os.path.join(self.d, "s.yaml")
         for clock, step, good in (('"why"', "frames: 9", True), ("true", "frames: 9", False), ('" "', "frames: 9", False),
-                                  ('"why"', "wait_idle: {timeout: 9}", False)):
+                                  ('"why"', "wait_idle: {timeout: 9}", False), ('"why"', 'menu: "a/b"', False),
+                                  ('"why"', 'type: {text: a, burst: "why"}', False), ('"why"', "type: a", True)):
             with open(path, "w") as f:
                 f.write("wall_clock: %s\napp: {sample: SimpleGad}\nsteps:\n  - launch\n  - %s\n" % (clock, step))
             if good:
@@ -287,6 +288,13 @@ class Golden(unittest.TestCase):
             else:
                 with self.assertRaises(ScenarioError, msg=(clock, step)):
                     Scenario(path)
+
+    def test_only_a_scenario_on_the_wall_clock_waits_by_frames(self):
+        # a run with LXA_REALTIME_CLOCK, for debugging, waits until the program has drawn
+        from rdd.pylxa import Lxa
+        for env, asked in (("1", False), ("0", True), ("0", False)):
+            with mock.patch.dict(os.environ, LXA_REALTIME_CLOCK=env), Lxa(wall_clock=asked) as lxa:
+                self.assertEqual((bool(lxa.lib.lxa_is_deterministic()), lxa.wall_clock), (env == "0" and not asked, asked))
 
     def test_known_colours_are_a_ratchet(self):
         wrong, other = self.colours((3, (9, 9, 9))), self.colours((3, (8, 8, 8)))

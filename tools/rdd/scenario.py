@@ -41,7 +41,9 @@ A scenario is one YAML file, executed unchanged on both backends:
     wall_clock: "why"                   # optional: lxa runs on the host's clock, as
                                         # for the user.  Only for pictures of the app
                                         # gallery (golden --lint): no two runs are
-                                        # the same.  Takes frames, not wait_idle
+                                        # the same.  Takes no step that adds vertical
+                                        # blanks, by which programs measure: wait_idle
+                                        # (use frames), menu, menus, type with burst
     # args, stack, before, fast, fonts and rtg of an app come from `start` in its manifest
     # (apps/README.md); here they stand only to say something else
     app:
@@ -345,8 +347,11 @@ class Scenario:
         first = [k for k, _ in self.steps if k != "trace"]
         if not first or first[0] != "launch":
             raise ScenarioError("%s: the first step must be launch (trace may precede it)" % path)
-        if self.wall_clock and any(k == "wait_idle" for k, _ in self.steps):
-            raise ScenarioError("%s: on the wall_clock use frames, not wait_idle" % path)
+        if self.wall_clock:
+            for k, args in self.steps:
+                if k in ("wait_idle", "menu", "menus") or k == "type" and "burst" in args:
+                    raise ScenarioError("%s: %s adds vertical blanks, by which a program measures: not on the "
+                                        "wall_clock (wait with frames)" % (path, k))
         for kind, args in self.steps:
             if kind == "key" and "hold" in args and (args["rawkey"] not in HOST_KEYS or "qualifier" in args):
                 raise ScenarioError("%s: key with hold takes one of the rawkeys %s and no qualifier"

@@ -204,7 +204,7 @@ class Lxa:
             self.lib.lxa_shutdown()
             raise LookError(look, reason.value.decode("utf-8", "replace"))
         self._open = True
-        self.wall_clock = not self.lib.lxa_is_deterministic()       # also by LXA_REALTIME_CLOCK
+        self.wall_clock = wall_clock        # not with LXA_REALTIME_CLOCK: such a run waits as others do
         # same standard assigns as the GTest fixtures (tests/drivers/lxa_test.h)
         # LXA_SYSTEM_DIR: a system directory the caller made for untrusted
         # programs (mass runs); what installers write into its LIBS: stays
@@ -513,7 +513,8 @@ class Lxa:
     def wait_idle(self, iterations=50, timeout_ms=10000):
         """Run until every task waits (like lxaprobe WAIT_IDLE), at most
         timeout_ms of emulated time; a program that draws for longer than
-        one batch of `iterations` slices is waited for, not cut short."""
+        one batch of `iterations` slices is waited for, not cut short.
+        With `wall_clock` it runs 5 frames, whatever the program does."""
         if self.wall_clock:
             # lxa_run_until_idle() adds vertical blanks, and a frame mostly ends
             # within an interrupt here, when lxa_is_idle() says no

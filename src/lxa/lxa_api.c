@@ -857,6 +857,15 @@ int lxa_run_cycles(int cycles)
     return g_running ? 0 : 1;
 }
 
+/* vclock_now_us() is the time of day then, which somebody may set back */
+static uint64_t host_monotonic_us(void)
+{
+    struct timespec now;
+
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint64_t)now.tv_sec * 1000000u + (uint64_t)now.tv_nsec / 1000u;
+}
+
 int lxa_run_frames(int frames)
 {
     if (!g_api_initialized || !g_running) return 1;
@@ -866,8 +875,8 @@ int lxa_run_frames(int frames)
          * blank but the 50 a second of the host's timer.  The ones that
          * lxa_run_cycles() adds by cycles come many times as often, so a
          * program that measures its speed by them would find it far too low. */
-        uint64_t end = vclock_now_us() + (uint64_t)(frames > 0 ? frames : 0) * TIMER_INTERVAL_US;
-        while (g_running && vclock_now_us() < end) {
+        uint64_t end = host_monotonic_us() + (uint64_t)(frames > 0 ? frames : 0) * TIMER_INTERVAL_US;
+        while (g_running && host_monotonic_us() < end) {
             s_cycles_since_auto_vblank = 0;
             if (lxa_run_cycles(1000) != 0)
                 break;

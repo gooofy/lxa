@@ -11637,7 +11637,9 @@ static BOOL _calls_under_way(UWORD turn)
 
 /* The tasks that have LockIBase(), each with the turn of its first one.  There is no
  * entry for more of them than there is room, nor for input.device's task: they hold
- * nothing up. */
+ * nothing up.  UnlockIBase() looks for the caller's entry only: when another task
+ * unlocks, the entry of the one that locked stays until CALL_LIMIT is over, and until
+ * then there is no tick (what 3.1 does was not measured). */
 #define IBASE_HOLDERS 8
 static struct
 {
