@@ -10,6 +10,8 @@ cli_install (tests/cli/test_install.py) looks for the directories of the sources
 and of the user in every file of an installation, which others get.
 
 A path is looked for as it is written, as CMake uses it, and with symbolic links resolved.
+One with a single name, such as /src in a container, counts only where a path can begin: not in
+/usr/src.  A longer one counts anywhere, also behind -I.
 """
 import argparse
 import os
@@ -27,6 +29,12 @@ def files(paths, every):
                             if every or not n.endswith((".o", ".d", ".map", ".cmake")) and n != "Makefile")
 
 
+def pattern(path):
+    name = re.escape(os.fsencode(path))
+    short = path.count(os.sep) == 1
+    return re.compile((rb"(?<![\w.-])" if short else b"") + name + rb"(?![\w.-])")      # not /src/lxa in /src/lxa-old
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--every-file", action="store_true", help="also those that only a build directory has")
@@ -40,7 +48,7 @@ def main(argv):
         with open(name, "rb") as f:
             data = f.read()
         for path in paths:
-            if re.search(re.escape(os.fsencode(path)) + rb"(?![\w.-])", data):      # not /src/lxa in /src/lxa-old
+            if pattern(path).search(data):
                 found.add(name)
                 print("FAIL: %s contains the path %s" % (name, path))
     print("%d files, %d with a path of the build" % (seen, len(found)))

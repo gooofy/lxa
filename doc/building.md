@@ -83,7 +83,7 @@ The first start makes `~/.lxa` with the system files; later versions bring them 
 
 The directory of the sources is not needed after that, and the whole installation can be moved to another place: lxa looks for its files from where the program is. None of the files contains a path of the computer on which it was built.
 
-Several lxa can be installed side by side; each uses its own files. The ROM and the files that `~/.lxa` gets come from the first of these places that has them (`System` in it):
+Several lxa can be installed side by side; each uses its own files. The files that `~/.lxa` gets come from the first of these places that has them (`System` in it):
 
 1. the directory that `LXA_DATA_DIR` names
 2. `../share/lxa` beside the program, whatever link it was started through
@@ -91,7 +91,11 @@ Several lxa can be installed side by side; each uses its own files. The ROM and 
 4. `/usr/local/share/lxa`
 5. `/usr/share/lxa`
 
-If that place has no `lxa.rom`, the ROM comes from the first of the others that has one, then from `$LXA_PREFIX` or `~/.lxa`, never from the current directory. `-r` and `rom_path` in `config.ini` go before all of them. All lxa of a user share one `~/.lxa`, where each start replaces the files that are older or of another size; for two versions side by side, `LXA_PREFIX` gives each a directory of its own.
+The ROM comes from the first of the places 1 to 3 that has one, also when `System` is missing there. Without one there, it comes from the place that the other files come from, then from 4 and 5, then from `$LXA_PREFIX` and `~/.lxa`, never from the current directory. A `lxa.rom` without `lxa.rom.map` beside it does not count. `-r` and `rom_path` in `config.ini` go before all of them.
+
+A program that is linked with liblxa names its ROM itself, and "beside the program" means beside that program (for Python, beside `python3`): set `LXA_DATA_DIR` to the `share/lxa` of the lxa that it belongs to, or an older one in `/usr` may fill its `~/.lxa`.
+
+All lxa of a user share one `~/.lxa`, where each start replaces the files that are older or of another size; for two versions side by side, `LXA_PREFIX` gives each a directory of its own.
 
 ### Over an older version
 

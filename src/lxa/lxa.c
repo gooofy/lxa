@@ -692,40 +692,6 @@ void cpu_instr_callback(int pc)
     }
 }
 
-/* Functions used only by main() - excluded from library build */
-#ifndef LXA_LIBRARY_BUILD
-/* The ROM, when neither -r nor config.ini names one.  (Never one in the current directory:
- * that may be anybody's.) */
-static const char *auto_detect_rom_path(void)
-{
-    static char path[PATH_MAX];
-    struct stat st;
-    const char *home = getenv("HOME");
-    const char *lxa_prefix = getenv("LXA_PREFIX");
-
-    if (vfs_find_rom(path))
-        return path;
-
-    /* Try LXA_PREFIX/lxa.rom (if LXA_PREFIX is set) */
-    if (lxa_prefix) {
-        snprintf(path, sizeof(path), "%s/lxa.rom", lxa_prefix);
-        if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
-            return path;
-        }
-    }
-
-    /* Try ~/.lxa/lxa.rom */
-    if (home) {
-        snprintf(path, sizeof(path), "%s/.lxa/lxa.rom", home);
-        if (stat(path, &st) == 0 && S_ISREG(st.st_mode)) {
-            return path;
-        }
-    }
-
-    return NULL;
-}
-#endif /* !LXA_LIBRARY_BUILD (auto_detect_rom_path) */
-
 void _debug_add_bp (uint32_t addr)
 {
     if (g_num_breakpoints < MAX_BREAKPOINTS)
@@ -1719,11 +1685,16 @@ int main(int argc, char **argv, char **envp)
     if (!rom_path) {
         rom_path = (char *)config_get_rom_path();
         if (!rom_path) {
-            rom_path = (char *)auto_detect_rom_path();
-            if (!rom_path) {
-                lxa_error("lxa.rom not found: install lxa, or name the file with -r");
+            static char found[PATH_MAX], no_map[PATH_MAX];
+            if (!vfs_find_rom(found, no_map)) {
+                if (no_map[0])
+                    lxa_error("%s.map is missing, and lxa.rom does not work without it: install lxa, "
+                              "or copy both files there", no_map);
+                else
+                    lxa_error("lxa.rom not found: install lxa, or name the file with -r");
                 exit(LXA_EXIT_FAILED);
             }
+            rom_path = found;
         }
     }
 

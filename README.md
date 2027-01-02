@@ -367,7 +367,7 @@ Built-in C: commands with full AmigaDOS template support:
 
 ### "lxa.rom not found"
 
-**Solution**: Specify ROM path:
+**Solution**: Specify ROM path (`lxa.rom.map` has to be beside the ROM):
 ```bash
 lxa -r /path/to/lxa.rom myprogram
 ```

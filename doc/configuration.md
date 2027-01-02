@@ -446,7 +446,7 @@ lxa myprogram
 ```
 
 **Effect**:
-- The ROM is `$LXA_DATA_DIR/lxa.rom`, if there is one; `-r` and `rom_path` go before it
+- The ROM is `$LXA_DATA_DIR/lxa.rom`, if it is there with `lxa.rom.map`; `-r` and `rom_path` go before it
 - System templates copied from `$LXA_DATA_DIR/System/`
 
 ### PATH

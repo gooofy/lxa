@@ -287,31 +287,46 @@ static const char *get_data_dir(void)
     return NULL;
 }
 
-static bool find_rom_in(const char *dir, char *path)
+/* A ROM counts only with its map, which lxa reads, too.  no_map: the first one without. */
+static bool find_rom_in(const char *dir, const char *name, char *path, char *no_map)
 {
-    static const char *const names[] = {"lxa.rom", "../rom/lxa.rom"};       /* installed, in the build directory */
-    char name[PATH_MAX];
+    char file[PATH_MAX], map[PATH_MAX];
     struct stat st;
+    int len = snprintf(file, sizeof(file), "%s/%s", dir, name);
 
-    for (int i = 0; dir && dir[0] && i < 2; i++) {
-        int len = snprintf(name, sizeof(name), "%s/%s", dir, names[i]);
-        if ((size_t)len < sizeof(name) && stat(name, &st) == 0 && S_ISREG(st.st_mode) && realpath(name, path))
-            return true;
-    }
+    if (!dir[0] || (size_t)len >= sizeof(file) || stat(file, &st) != 0 || !S_ISREG(st.st_mode) || !realpath(file, path))
+        return false;
+    len = snprintf(map, sizeof(map), "%s.map", path);
+    if ((size_t)len < sizeof(map) && stat(map, &st) == 0 && S_ISREG(st.st_mode))
+        return true;
+    if (!no_map[0])
+        strcpy(no_map, path);
     return false;
 }
 
-bool vfs_find_rom(char *path)
+bool vfs_find_rom(char *path, char *no_map)
 {
+    const char *prefix = getenv("LXA_PREFIX"), *home = get_user_home(), *data_dir;
     char dir[PATH_MAX];
+    int n;
 
-    /* the ROM and the files of SYS: are made for each other */
-    if (find_rom_in(get_data_dir(), path))
-        return true;
-    for (int n = 0; get_place(n, dir); n++)
-        if (find_rom_in(dir, path))
+    no_map[0] = '\0';
+    /* what the user names, and the ROM that was built with the program */
+    for (n = 0; n <= 2; n++) {
+        get_place(n, dir);
+        if (find_rom_in(dir, "lxa.rom", path, no_map) ||
+            find_rom_in(dir, "../rom/lxa.rom", path, no_map))       /* (in the build directory) */
             return true;
-    return false;
+    }
+    /* of other installations the one that SYS: comes from: they are made for each other */
+    data_dir = get_data_dir();
+    if (data_dir && find_rom_in(data_dir, "lxa.rom", path, no_map))
+        return true;
+    for (; get_place(n, dir); n++)
+        if (find_rom_in(dir, "lxa.rom", path, no_map))
+            return true;
+    return (prefix && find_rom_in(prefix, "lxa.rom", path, no_map)) ||
+           (home && find_rom_in(home, ".lxa/lxa.rom", path, no_map));
 }
 
 void vfs_init(void) {

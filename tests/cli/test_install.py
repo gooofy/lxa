@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import hostenv
 
@@ -21,6 +22,14 @@ ROM = os.path.join(BUILD, "target", "rom", "lxa.rom")
 def cache():
     with open(os.path.join(BUILD, "CMakeCache.txt")) as f:
         return dict(re.findall(r"^([A-Za-z_0-9]+):[A-Z]+=(.*)$", f.read(), re.M))
+
+
+def home_of_the_user():
+    """not $HOME first, which is often a temporary one in tests"""
+    try:
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except KeyError:                                # as in a container
+        return os.path.expanduser("~")
 
 
 @unittest.skipUnless(os.path.exists(LXA) and os.path.exists(ROM), "lxa is not built")
@@ -58,8 +67,14 @@ class InstallTest(unittest.TestCase):
         with open(path, "w") as f:
             f.write(data)
 
+    def foreign_rom(self, where, rom_map=True):
+        """a ROM that is none, which lxa names"""
+        self.write(where + "/lxa.rom", "foreign")
+        if rom_map:
+            self.write(where + "/lxa.rom.map", "")
+
     def data(self, name, rom=True, system=True):
-        """a data directory <name>, which S:Whose tells; a `rom` that is none is named by lxa"""
+        """a data directory <name>, which S:Whose tells; rom: True, False, "foreign", or "no map" for a foreign one without it"""
         where = self.path(name)
         os.makedirs(where)
         if system:
@@ -68,7 +83,7 @@ class InstallTest(unittest.TestCase):
         if rom is True:
             self.copy_rom(where)
         elif rom:
-            self.write(where + "/lxa.rom", rom)
+            self.foreign_rom(where, rom != "no map")
         return where
 
     def copy_rom(self, where):
@@ -140,13 +155,54 @@ class InstallTest(unittest.TestCase):
         whole, no_rom, home = self.data("whole"), self.data("no-rom", rom=False), self.path("home")
         os.mkdir(home)
         self.system_of(lxa, "whole", places=[whole], home=home)
-        self.write(home + "/.lxa/lxa.rom", "foreign")
+        self.foreign_rom(home + "/.lxa")
         self.system_of(lxa, "whole", places=[whole], home=home)
         self.rom_of(lxa, home + "/.lxa/lxa.rom", places=[no_rom], home=home)
 
+    def test_a_rom_beside_the_program(self):
+        """without System: it goes before that of a whole installation, which gives SYS:"""
+        other = self.data("other")
+        for beside, rom in (("installed/share/lxa", "installed/share/lxa"), ("build/target/sys", "build/target/rom")):
+            with self.subTest(beside):
+                lxa = self.program(*(("installed", "bin", "lxa") if "installed" in beside else ("build", "host", "bin", "lxa")))
+                os.makedirs(self.path(beside))
+                self.copy_rom(self.path(rom))
+                self.system_of(lxa, "other", places=[other])
+                self.foreign_rom(self.path(rom))
+                self.rom_of(lxa, self.path(rom, "lxa.rom"), places=[other])
+                self.system_of(lxa, "other", LXA_DATA_DIR=other)
+
+    def test_a_rom_without_its_map(self):
+        """does not count, wherever it is; when there is no other, lxa says what is missing"""
+        lxa, alone = self.program("own", "bin", "lxa"), self.program("alone", "bin", "lxa")
+        whole, no_map, no_rom = self.data("whole"), self.data("no-map", rom="no map"), self.data("no-rom", rom=False)
+        self.data("own/share/lxa", rom="no map")
+        self.system_of(lxa, "own/share/lxa", places=[whole])
+        self.system_of(alone, "no-map", places=[no_map, whole])
+        self.system_of(alone, "no-map", places=[whole], LXA_DATA_DIR=no_map)
+        home = self.path("home")
+        os.mkdir(home)
+        self.system_of(alone, "whole", places=[whole], home=home)
+        self.foreign_rom(home + "/.lxa", rom_map=False)
+        prefix = self.path("prefix")
+        self.foreign_rom(prefix, rom_map=False)
+        for program, where, env in ((lxa, self.path("own/share/lxa"), {}), (alone, no_map, {"places": [no_map]}),
+                                    (alone, no_map, {"LXA_DATA_DIR": no_map}),
+                                    (alone, home + "/.lxa", {"places": [no_rom], "home": home}),
+                                    (alone, prefix, {"places": [no_rom], "LXA_PREFIX": prefix})):
+            with self.subTest(where=where, env=env):
+                rc, out, err = self.start(program, "C:Type", "S:Whose", **env)
+                self.assertEqual((rc, out), (125, ""), err)
+                self.assertRegex(err, r"(?m)^lxa: [^\n]*%s/lxa\.rom\.map is missing" % re.escape(where))
+
+    def test_the_places_in_usr(self):
+        """The other tests put their own in the place of these."""
+        with open(os.path.join(self.installed, "bin", "lxa"), "rb") as f:
+            self.assertIn(b"\0/usr/local/share/lxa:/usr/share/lxa\0", f.read())
+
     def test_no_rom_from_the_current_directory(self):
-        for name in ("lxa.rom", "src/rom/lxa.rom"):
-            self.write(os.path.join(self.cwd, name), "foreign")
+        for name in (".", "src/rom"):
+            self.foreign_rom(os.path.join(self.cwd, name))
         lxa = self.program("alone", "bin", "lxa")
         self.system_of(lxa, "data", places=[self.data("data")])
         rc, _, err = self.start(lxa, "C:Type", "S:Whose")
@@ -174,11 +230,41 @@ class InstallTest(unittest.TestCase):
         """Neither the sources, nor the build, nor the home of who built it, in no file."""
         if self.cache.get("LXA_COVERAGE", "OFF").upper() in ("ON", "1", "TRUE", "YES"):
             self.skipTest("built for coverage: gcov has to find the sources")
-        paths = {self.cache["CMAKE_HOME_DIRECTORY"], self.cache["CMAKE_CACHEFILE_DIR"], pwd.getpwuid(os.getuid()).pw_dir}
+        paths = {self.cache["CMAKE_HOME_DIRECTORY"], self.cache["CMAKE_CACHEFILE_DIR"], home_of_the_user()}
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_path.py"), "--every-file",
                             *("--path=" + p for p in paths if p.strip("/")), self.installed],
                            stdout=subprocess.PIPE, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
+
+
+class BuildPathTest(unittest.TestCase):
+    """what the test before relies on: tools/build_path.py"""
+
+    def found(self, path, text):
+        with tempfile.NamedTemporaryFile() as f:
+            f.write(text)
+            f.flush()
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_path.py"), "--path=" + path, f.name],
+                               stdout=subprocess.PIPE, text=True)
+        self.assertEqual(r.returncode, int("FAIL" in r.stdout), r.stdout)
+        return r.returncode == 1
+
+    def test_a_short_path(self):
+        """as in a container: it is none in the middle of another path"""
+        for path, text in (("/src", b"/usr/src/debug/x.c"), ("/lxa", b"share/lxa/System"), ("/lxa", b"../lxa/x"),
+                           ("/src", b"/src-old/x.c")):
+            self.assertFalse(self.found(path, text), text)
+        for path, text in (("/src", b"\0/src/lxa/vfs.c\0"), ("/src", b"/src"), ("/lxa", b"a=/lxa/x.c"), ("/lxa", b"(/lxa)")):
+            self.assertTrue(self.found(path, text), text)
+
+    def test_a_longer_path(self):
+        for text in (b"-I/home/me/lxa/src", b"/home/me/lxa", b"x/home/me/lxa\0"):
+            self.assertTrue(self.found("/home/me/lxa", text), text)
+        self.assertFalse(self.found("/home/me/lxa", b"/home/me/lxa-old/x"))
+
+    def test_a_user_without_an_entry(self):
+        with mock.patch("pwd.getpwuid", side_effect=KeyError), mock.patch.dict(os.environ, HOME="/some/where"):
+            self.assertEqual(home_of_the_user(), "/some/where")
 
 
 if __name__ == "__main__":
