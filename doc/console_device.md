@@ -405,7 +405,7 @@ Console device functionality is tested by the following test programs in `tests/
 
 Run all console tests:
 ```bash
-make -C tests/console run-tests
+ctest --test-dir build --output-on-failure --timeout 180 -R console
 ```
 
 ## References

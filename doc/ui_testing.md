@@ -341,10 +341,10 @@ Expected:
 
 ```bash
 # Run all console tests
-make -C tests console
+ctest --test-dir build --output-on-failure --timeout 180 -R console
 
 # Run specific console test
-./build/host/bin/lxa tests/console/input_basic/input_basic
+./build/tests/drivers/console_gtest --gtest_filter='ConsoleTest.TextSpeed'
 
 # Run UI tests for an application
 ./tests/run_apps.py --ui-test kickpascal2

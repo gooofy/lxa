@@ -133,11 +133,11 @@ tests/shell/alias/alias
 tests/shell/controlflow/controlflow
 tests/shell/script/script
 
-# Test symlinks created by test_runner.sh
+# Left over in the source tree from the old tests/*/Makefile (until 0.17.0), here and above:
+# symlinks, outputs and compiled test programs.  The build makes them in build/ only.
 tests/*/C
 tests/*/*/C
 
-# Test build artifacts (but keep expected.out)
 tests/**/actual.out
 tests/**/lxa.log
 tests/**/*.o
@@ -202,8 +202,7 @@ __pycache__/
 # where this computer has the AmigaOS media (tools/refsys/refmedia.py)
 tools/refsys/local.conf
 
-# Compiled test programs: samples/CMakeLists.txt builds them in build/, the Makefiles beside
-# the sources here
+# More compiled test programs of the old tests/*/Makefile
 tests/apps/devpac/devpac
 tests/apps/kickpascal2/kickpascal2
 tests/apps/sysinfo/sysinfo

@@ -5,8 +5,6 @@
         "build/host/bin/lxa": true,
         "./test_vfs": true,
         "./test_config": true,
-        "../../test_runner.sh": true,
-        "tests/test_runner.sh": true,
         "cp": true,
         "git add": true
     }

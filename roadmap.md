@@ -562,7 +562,7 @@ With 0.16.1 done: the FPU and MMU code, GNU readline, the libraries by others, t
   - [x] Part B, nine in `samples/intuition`: six are lxa's own (`simpleimage`, `intuitext`, `updatestrgad`, `talk2boopsi`, `simplegtgadget`, `gadtoolsgadgets`), their four goldens are captured anew and their drivers look at more than before; three that no test ran are gone (`easyintuition`, `openwindowtags`, `shadowborder`).
 - [x] topaz 8 and 9, the gadget images, the mouse pointer and the smaller shapes read off 3.1 are replaced by a look of lxa's own (Phase 294); 3.1's look can be loaded from the user's own Amiga.
 - [ ] The first copper list, `GfxBase->copinit` (192 bytes of register values), is 3.1's; it stays, because programs read it. Settle whether it may.
-- [ ] (from Task F2) The 191 old `tests/*/Makefile` are not used by the build, and run by hand they still link `libamiga.a`. Remove them, after a look whether a document names them.
+- [x] (from Task F2) The 182 old `tests/*/Makefile`, which the build did not use and which linked `libamiga.a` when run by hand, are gone, and so is what only they used: their scripts and ten test programs that nothing else compiled (Task P1).
 - [ ] Gate: no open point in `share/lxa/THIRD-PARTY.md`.
 
 ---

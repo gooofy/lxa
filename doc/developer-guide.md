@@ -80,49 +80,25 @@ lxa/
 
 1. **Plan tests** - What needs to be tested?
 2. **Write test skeleton** - Create test directory and files
-3. **Define expected output** - Create expected.out
+3. **Get the expected output** - from AmigaOS 3.1, never by hand
 4. **Implement feature** - Write minimum code to pass
 5. **Verify** - Run tests and check coverage
 
-Example workflow:
+What a function of AmigaOS does is tested with a probe, a small program that prints what it finds. The build compiles every `tests/probes/*/*.c`:
 ```bash
-# Create test
-mkdir -p tests/dos/newfeature
-cd tests/dos/newfeature
+# Write the probe; tests/probes/probe.h and its neighbors show how
+$EDITOR tests/probes/dos/newfeature.c
+cmake --build build -j"$(nproc)"
 
-# Write test program
-cat > main.c << 'EOF'
-#include <dos/dos.h>
-int main(void) {
-    // Test code here
-}
-EOF
+# Run it on the reference machine and keep its output: tests/probes/dos/newfeature.ref.out
+cd tools
+python3 -m rdd suite-ref --capture-ref --filter newfeature
 
-# Create Makefile
-cat > Makefile << 'EOF'
-include ../../Makefile.config
-PROG = newfeature
-all: $(PROG)
-$(PROG): main.c
-	$(M68K_CC) $(M68K_CFLAGS) -o $@ $<
-run-test: $(PROG)
-	@../../test_runner.sh $(PROG) expected.out
-clean:
-	rm -f $(PROG)
-.PHONY: all run-test clean
-EOF
-
-# Create expected output
-cat > expected.out << 'EOF'
-OK: Feature works
-EOF
-
-# Now implement the feature in ROM...
-# ... edit src/rom/lxa_dos.c ...
-
-# Test
-make run-test
+# Compare lxa with that (ctest does it, too: ref_expected_outputs_*)
+python3 -m rdd suite-ref --lxa-check --filter newfeature
 ```
+
+A longer program is `tests/<group>/<name>/main.c` with a line in `TESTS_LIST` of `samples/CMakeLists.txt`; a driver in `tests/drivers` runs it. See [testing.md](testing.md).
 
 ### 3. Implement Feature
 

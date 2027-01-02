@@ -626,20 +626,12 @@ All graphics tests must:
 1. **Run headless** - No SDL2 window creation required
 2. **Be deterministic** - Same input produces same output
 3. **Complete quickly** - Under 5 seconds per test
-4. **Use standard test framework** - Output compatible with test_runner.sh
+4. **Use the standard test framework** - a driver in `tests/drivers` runs the program
 
-### Test Runner Integration
+### Running Them
 
-```makefile
-# tests/graphics/Makefile
-TESTS = init_rastport init_bitmap alloc_raster pen_state \
-        pixel_ops line_draw rect_fill set_rast sync
-
-test:
-	@for t in $(TESTS); do \
-		$(MAKE) -C $$t run-test || exit 1; \
-	done
-	@echo "All graphics tests passed"
+```bash
+ctest --test-dir build --output-on-failure --timeout 180 -R graphics
 ```
 
 ## 11. Future Considerations
