@@ -345,7 +345,7 @@ windows expect backing-store behavior.
 - A test takes one only from an installed app, and is skipped without it: a probe names it with `rdd: app library <dir>/<path>` in its source (`tests/probes/thirdparty/`). The reference gets it in `LIBS:`, in a run of its own.
 - The user must supply the real binary. Do not proceed without it.
 
-**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has 21,456 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
+**Which system libraries are on disk** (as on 3.1, `LIBS:`): asl, commodities, iffparse, locale (Phase 281), diskfont, amigaguide, datatypes, mathieeesingtrans, rexxsyslib, version, 68040, Picasso96API, cybergraphics; and in `DEVS:` clipboard, parallel, printer and serial.device, and narrator.device, which was there until 2.0 (Task S19). Everything else is in the ROM. The 512 KB ROM has about 20,050 bytes free: every build prints the free bytes (`tools/rom_room.py`) and ctest `rom_room_check` fails below 16 KB. Then move something 3.1 loads from disk rather than change compiler flags. Of what 3.1 has on disk only mathtrans, mathieeedoubbas and mathieeedoubtrans are left, 2 KB together; icon, workbench, gadtools and the other devices are in 3.1's ROM, too. The next room has to come from what is large: the tables of images (`lxa_images.o`, 26 KB), console.device (24 KB), or parts of intuition and graphics. `CPU020` in `add_disk_library()` compiles a library that calculates much for the 68020, as the ROM is.
 
 **Disk library build pattern** (for system libraries that are not part of ROM):
 Some system libraries are disk-loaded rather than ROM-resident. Use `add_disk_library()` in `sys/CMakeLists.txt`:
@@ -643,7 +643,10 @@ The library in lxa's ROM (math*) stays private to it, or lxa's own file in `LIBS
 - **The buffer of a file handle is where 3.1 has it**: `fh_Buf`, `fh_Pos`, `fh_End` (comment at `struct
   lxa_dos_buffer_state` in `lxa_dos.c`, probe `dos/inputbuf`). Programs read and write them, so never keep a copy of what
   is in there. A command's arguments are in the buffer of its `Input()`; the handle's own one waits in `g_lxa_injects`
-  until the command, or the process that `CreateNewProc(NP_Arguments)` made, has ended.
+  until the command, or the process that `CreateNewProc(NP_Arguments)` made, has ended. That process puts them there
+  itself when it starts, and each takes out its own only. Several processes may use one handle: the fields and the
+  buffer are touched under `Forbid()` only, never over a `Read()` or `Write()`, after which another buffer may be in the
+  handle, and a buffer in use is freed by its last user (`lxa_dos_users()`, test `dos/sharedhandle`).
 - Output parity is checked by `tests/shell_parity/*.script` against WB 3.1's own commands; add a script line rather than a hand-written expectation when you change a command.
 
 ### 6.28 Window Chrome Facts (Phase 223, reference-verified)
