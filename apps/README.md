@@ -83,7 +83,8 @@ and only a program that is free by the word of its own author gets it:
   (its source was released by its author).
 
 Shareware and commercial programs do not get it, whatever their age, nor does
-a program that only somebody else uploaded. In doubt leave it out. A public app must have `licence.name`,
+a program that only somebody else uploaded. (SysInfo calls itself shareware, but
+its terms let anybody pass on the whole program, and it asks for a donation only.) In doubt leave it out. A public app must have `licence.name`,
 `licence.stated_in`, `gallery.get` and `gallery.picture` or `gallery.no_picture`.
 
 The license also decides where reference captures of the app are (`ref/` of its

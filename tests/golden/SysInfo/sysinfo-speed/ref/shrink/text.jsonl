@@ -1,0 +1,197 @@
+{"text":"     Version 4.4  Classic Amiga System Information Program","x":127,"y":9}
+{"text":"    Contact information SysInfo@d0.se http://sysinfo.d0.se","x":127,"y":19}
+{"text":"   SYSTEM SOFTWARE INSTALLED    ","x":32,"y":35}
+{"text":"SPEED COMPARISONS","x":31,"y":110}
+{"text":"INTERNAL HARDWARE MODES","x":432,"y":35}
+{"text":"     Version 4.4  Classic Amiga System Information Program","x":126,"y":8}
+{"text":"    Contact information SysInfo@d0.se http://sysinfo.d0.se","x":126,"y":18}
+{"text":"   SYSTEM SOFTWARE INSTALLED    ","x":31,"y":34}
+{"text":"SPEED COMPARISONS","x":30,"y":109}
+{"text":"INTERNAL HARDWARE MODES","x":431,"y":34}
+{"text":"QUIT","x":216,"y":185}
+{"text":"MEMORY","x":278,"y":185}
+{"text":"BOARDS","x":345,"y":185}
+{"text":"DRIVES","x":208,"y":197}
+{"text":"SPEED","x":280,"y":197}
+{"text":"PRINT","x":349,"y":197}
+{"text":"ICACHE","x":429,"y":185}
+{"text":"IBURST","x":498,"y":185}
+{"text":"CBACK","x":567,"y":185}
+{"text":"DCACHE","x":429,"y":197}
+{"text":"DBURST","x":498,"y":197}
+{"text":" ALL  ","x":567,"y":197}
+{"text":"LIBRARIES","x":321,"y":35}
+{"text":"EXPAND","x":224,"y":110}
+{"text":"QUIT","x":215,"y":184}
+{"text":"MEMORY","x":277,"y":184}
+{"text":"BOARDS","x":344,"y":184}
+{"text":"DRIVES","x":207,"y":196}
+{"text":"SPEED","x":279,"y":196}
+{"text":"PRINT","x":348,"y":196}
+{"text":"ICACHE","x":428,"y":184}
+{"text":"IBURST","x":497,"y":184}
+{"text":"CBACK","x":566,"y":184}
+{"text":"DCACHE","x":428,"y":196}
+{"text":"DBURST","x":497,"y":196}
+{"text":" ALL  ","x":566,"y":196}
+{"text":"LIBRARIES","x":320,"y":34}
+{"text":"EXPAND","x":223,"y":109}
+{"text":"ON ","x":613,"y":171}
+{"text":"ON ","x":613,"y":139}
+{"text":"ON ","x":613,"y":155}
+{"text":"ON ","x":613,"y":147}
+{"text":"ON ","x":613,"y":163}
+{"text":"68040 ","x":480,"y":83}
+{"text":"68040  (IN USE)   ","x":480,"y":99}
+{"text":"68040+68882","x":480,"y":91}
+{"text":"$07820CA4","x":480,"y":107}
+{"text":"$F","x":495,"y":139}
+{"text":"$0","x":495,"y":147}
+{"text":"kickstart          (512K)  $00F80000 V40.70  ","x":13,"y":48}
+{"text":"utility           32BitRAM $07803400 V40.1   ","x":13,"y":56}
+{"text":"graphics          32BitRAM $07803C2C V40.24  ","x":13,"y":64}
+{"text":"layers            32BitRAM $078083E0 V40.1   ","x":13,"y":72}
+{"text":"keymap            32BitRAM $07809BF0 V40.4   ","x":13,"y":80}
+{"text":"intuition         32BitRAM $0780A12C V40.85  ","x":13,"y":88}
+{"text":"mathieeesingbas   32BitRAM $0780CD58 V40.4   ","x":13,"y":96}
+{"text":"AGA ALICE - 2Meg ","x":480,"y":59}
+{"text":"PAL  ","x":480,"y":67}
+{"text":"AGA LISA CHIP   ","x":480,"y":75}
+{"text":"50","x":495,"y":163}
+{"text":"50","x":495,"y":171}
+{"text":"15.60","x":495,"y":123}
+{"text":"NO ","x":495,"y":155}
+{"text":"CLOCK FOUND","x":480,"y":51}
+{"text":"709379","x":495,"y":131}
+{"text":"Workbench Screen","x":5,"y":7}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"SCSI ","x":105,"y":197}
+{"text":"SCSI ","x":104,"y":196}
+{"text":" EXIT","x":29,"y":197}
+{"text":" EXIT","x":28,"y":196}
+{"text":"DF1:","x":29,"y":30}
+{"text":"DF1:","x":28,"y":29}
+{"text":"DF0:","x":29,"y":15}
+{"text":"DF0:","x":28,"y":14}
+{"text":"D R I V E S  I N F O R M A T I O N","x":232,"y":13}
+{"text":"NUMBER OF DISK ERRORS","x":167,"y":33}
+{"text":"UNIT NUMBER","x":167,"y":43}
+{"text":"DISK STATE","x":167,"y":53}
+{"text":"TOTAL NUMBER OF BLOCKS","x":167,"y":63}
+{"text":"TOTAL BLOCKS USED","x":167,"y":73}
+{"text":"BYTES PER BLOCK","x":167,"y":83}
+{"text":"DRIVE/DISK TYPE","x":167,"y":93}
+{"text":"VOLUME NAME","x":167,"y":103}
+{"text":"DEVICE NAME","x":167,"y":113}
+{"text":"SURFACES","x":167,"y":123}
+{"text":"SECTORS PER SIDE","x":167,"y":133}
+{"text":"RESERVED BLOCKS","x":167,"y":143}
+{"text":"LOWEST CYLINDER","x":167,"y":153}
+{"text":"HIGHEST CYLINDER","x":167,"y":163}
+{"text":"NUMBER OF BUFFERS","x":167,"y":173}
+{"text":"SPEED in BYTES/SEC","x":167,"y":183}
+{"text":"D R I V E S  I N F O R M A T I O N","x":231,"y":12}
+{"text":"NUMBER OF DISK ERRORS","x":167,"y":32}
+{"text":"UNIT NUMBER","x":167,"y":42}
+{"text":"DISK STATE","x":167,"y":52}
+{"text":"TOTAL NUMBER OF BLOCKS","x":167,"y":62}
+{"text":"TOTAL BLOCKS USED","x":167,"y":72}
+{"text":"BYTES PER BLOCK","x":167,"y":82}
+{"text":"DRIVE/DISK TYPE","x":167,"y":92}
+{"text":"VOLUME NAME","x":167,"y":102}
+{"text":"DEVICE NAME","x":167,"y":112}
+{"text":"SURFACES","x":167,"y":122}
+{"text":"SECTORS PER SIDE","x":167,"y":132}
+{"text":"RESERVED BLOCKS","x":167,"y":142}
+{"text":"LOWEST CYLINDER","x":167,"y":152}
+{"text":"HIGHEST CYLINDER","x":167,"y":162}
+{"text":"NUMBER OF BUFFERS","x":167,"y":172}
+{"text":"SPEED in BYTES/SEC","x":167,"y":182}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"SCSI ","x":105,"y":197}
+{"text":"SCSI ","x":104,"y":196}
+{"text":" EXIT","x":29,"y":197}
+{"text":" EXIT","x":28,"y":196}
+{"text":"DF1:","x":29,"y":30}
+{"text":"DF1:","x":28,"y":29}
+{"text":"DF0:","x":29,"y":15}
+{"text":"DF0:","x":28,"y":14}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"SCSI ","x":105,"y":197}
+{"text":"SCSI ","x":104,"y":196}
+{"text":"0","x":350,"y":32}
+{"text":"0","x":350,"y":42}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"-","x":350,"y":52}
+{"text":"1758","x":350,"y":62}
+{"text":"-","x":350,"y":72}
+{"text":"-","x":350,"y":82}
+{"text":"No Disk Inserted   ","x":350,"y":92}
+{"text":"-","x":350,"y":102}
+{"text":"trackdisk.device","x":350,"y":112}
+{"text":"2","x":350,"y":122}
+{"text":"11","x":350,"y":132}
+{"text":"2","x":350,"y":142}
+{"text":"0","x":350,"y":152}
+{"text":"79","x":350,"y":162}
+{"text":"5","x":350,"y":172}
+{"text":"DF1:","x":29,"y":30}
+{"text":"DF1:","x":28,"y":29}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"SCSI ","x":105,"y":197}
+{"text":"SCSI ","x":104,"y":196}
+{"text":" EXIT","x":29,"y":197}
+{"text":" EXIT","x":28,"y":196}
+{"text":"DF1:","x":29,"y":30}
+{"text":"DF1:","x":28,"y":29}
+{"text":"DF0:","x":29,"y":15}
+{"text":"DF0:","x":28,"y":14}
+{"text":"                                       ","x":350,"y":32}
+{"text":"                                       ","x":350,"y":42}
+{"text":"                                       ","x":350,"y":52}
+{"text":"                                       ","x":350,"y":62}
+{"text":"                                       ","x":350,"y":72}
+{"text":"                                       ","x":350,"y":82}
+{"text":"                                       ","x":350,"y":92}
+{"text":"                                       ","x":350,"y":102}
+{"text":"                                       ","x":350,"y":112}
+{"text":"                                       ","x":350,"y":122}
+{"text":"                                       ","x":350,"y":132}
+{"text":"                                       ","x":350,"y":142}
+{"text":"                                       ","x":350,"y":152}
+{"text":"                                       ","x":350,"y":162}
+{"text":"                                       ","x":350,"y":172}
+{"text":"                                       ","x":350,"y":182}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"SCSI ","x":105,"y":197}
+{"text":"SCSI ","x":104,"y":196}
+{"text":"0","x":350,"y":32}
+{"text":"1","x":350,"y":42}
+{"text":"SPEED","x":181,"y":197}
+{"text":"SPEED","x":180,"y":196}
+{"text":"-","x":350,"y":52}
+{"text":"1758","x":350,"y":62}
+{"text":"-","x":350,"y":72}
+{"text":"-","x":350,"y":82}
+{"text":"No Disk Inserted   ","x":350,"y":92}
+{"text":"-","x":350,"y":102}
+{"text":"trackdisk.device","x":350,"y":112}
+{"text":"2","x":350,"y":122}
+{"text":"11","x":350,"y":132}
+{"text":"2","x":350,"y":142}
+{"text":"0","x":350,"y":152}
+{"text":"79","x":350,"y":162}
+{"text":"5","x":350,"y":172}
+{"text":" EXIT","x":29,"y":197}
+{"text":" EXIT","x":28,"y":196}
+{"text":" EXIT","x":29,"y":197}
+{"text":" EXIT","x":28,"y":196}
+{"text":"      ","x":227,"y":109}
+{"text":"SHRINK","x":224,"y":110}
+{"text":"SHRINK","x":223,"y":109}

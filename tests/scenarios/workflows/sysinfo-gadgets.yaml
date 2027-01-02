@@ -4,6 +4,7 @@
 # window with an EXIT button at (51,193).
 name: sysinfo-gadgets
 app: {manifest: SysInfo}
+coverage: workflow
 steps:
   - launch
   - frames: 150

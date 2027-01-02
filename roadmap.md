@@ -490,6 +490,7 @@ Done in Task S18: the turns are 3.1's (probe `exec/turns`: 4 frames from each di
 - [x] (Task S1) The four `DISABLED_` tests of `sysinfo_gtest.cpp` are replaced by tests of every page, of the benchmark and of QUIT; golden `SysInfo/sysinfo-speed` has the drives page and the benchmark with its measured numbers hidden. All tree diffs of `SysInfo/sysinfo-gadgets` are gone.
 - [x] (from Task S22) `SysBase` is at $078007F8 in fast memory, with its vectors in front of it and the supervisor stack behind it (probe `exec/execbase`).
 - [x] (Task S1) MUL and DIV take the 68040's cycles, so that SysInfo measures 25.6 MHz on the virtual clock (before, 13.3). All other instructions still have the 68020's: about a third of a real 68040's speed (Dhrystones 0.35 of an A4000).
+- [x] (Task S3) SysInfo is on the public page of applications, rated by its start and two workflows (silver). The page has no picture of it: its labels have letters like 3.1's, from the program's own data, and `own_look_check` refuses them. The scenario for one is there (`tests/scenarios/gallery/SysInfo.yaml`, with `wall_clock`).
 - [ ] (from Task S1) What still differs in SysInfo's pictures (up to 3270 pixels per page):
   - the library list: lxa adds its libraries to `LibList` in an order of its own, has mathffp, mathtrans, mathieeedoubbas and mathieeedoubtrans there from the start, and all addresses are its own;
   - MMU "NOT IN USE" and the address in VBR: the item about the 68040's MMU in Phase 275 owns them;

@@ -4,7 +4,7 @@ Newest version first. Phase numbers refer to [roadmap.md](roadmap.md).
 
 ## Unreleased
 
-- **SysInfo** works on all its pages, and so does its benchmark. It finds the clock, the AGA chips and the revisions of Ramsey and Gary as on an A4000 (probes `exec/chipids`, `exec/battclock`).
+- **SysInfo** works on all its pages, and so does its benchmark. It finds the clock, the AGA chips and the revisions of Ramsey and Gary as on an A4000 (probes `exec/chipids`, `exec/battclock`). It is on the page of [applications](doc/apps.md), rated silver.
 - **battclock.resource**: programs read the time of the host there; what they write counts until lxa ends and never changes the host's clock.
 - Resources and the devices in the ROM have the versions of AmigaOS 3.1, keymap.resource is in the list of resources, an empty floppy drive reports its size, and `SysBase` is in fast memory, at 3.1's address (probes `exec/resourcelist`, `exec/romdevvers`, `dos/emptydrive`, `exec/execbase`).
 - On the virtual clock multiplications and divisions take as long as on a 68040.

@@ -3,6 +3,7 @@
 # (45,23) on the page DRIVES, its EXIT at (51,193).
 name: sysinfo-speed
 app: {manifest: SysInfo, writable: true}
+coverage: workflow
 steps:
   - launch
   - frames: 150

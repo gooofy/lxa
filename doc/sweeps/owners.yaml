@@ -13,7 +13,7 @@
 - {match: '^gadget\.(type|count)', phase: 259, why: "(Phase 244 triage) buttongclass/propgclass objects are GTYP_BOOLGADGET/PROPGADGET in lxa, custom gadgets on 3.1 (SnoopDos, AmiBlitz3, system requester buttons in ACE); groupgclass is missing (MaxonCPP)"}
 - {match: '^gadget[ .]', phase: 286, why: "(was 222e) GadTools gadget creation and geometry"}
 - {match: '^(app|sweep)-(ace|amiblitz3|maxoncpp|snoopdos): Text\(\) strings missing', phase: 259, why: "(Phase 244 triage) content of BOOPSI gadgets/groups lxa does not create as 3.1 does"}
-- {match: '^(app|sweep)-sysinfo: Text\(\) strings missing', phase: 284, why: "(Phase 244 triage) SysInfo's hardware/resource probes"}
+- {match: '^((app|sweep)-sysinfo|sysinfo-(speed|gadgets)): Text\(\) strings missing', phase: 284, why: "(Phase 244 triage) SysInfo's hardware/resource probes"}
 - {match: '^(app|sweep)-vim-53: Text\(\) strings missing', phase: 283, why: "(Phase 244 triage) vim's console window title (CON: handler packets)"}
 - {match: 'Text\(\) strings missing in lxa', phase: 286, why: "(Phase 244 triage) text drawn differently: fonts, gadget imagery and redraw order (pixel-level, the apps are tree-equal)"}
 - {match: 'stdout differs', phase: 283, why: "(Phase 244 triage) DOS/console output of an app"}

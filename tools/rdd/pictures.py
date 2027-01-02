@@ -31,7 +31,8 @@ PICTURES = os.path.join(ROOT, "tests", "pictures")
 MORE_SCENARIOS = os.path.join(ROOT, "tests", "scenarios", "pictures")
 LOOK = "own"            # lxa's built-in look, which is its own, whatever look other tests run with
 # Free programs that draw artwork of AmigaOS 3.1 themselves, whatever lxa's look is.
-HAS_ARTWORK = {"ProTracker4.1": "a copy of 3.1's pointer is in the program"}
+HAS_ARTWORK = {"ProTracker4.1": "a copy of 3.1's pointer is in the program",
+               "SysInfo": "its picture of the main page has labels in letters like 3.1's"}
 CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND"}
 RED = [255, 0, 0]
 

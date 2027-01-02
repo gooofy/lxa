@@ -1,0 +1,89 @@
+{
+ "backend": "ref",
+ "files": [
+  "screen.png",
+  "palette.json",
+  "tree.json",
+  "text.jsonl",
+  "stdout.txt"
+ ],
+ "hide": [
+  {
+   "size": [
+    38,
+    9
+   ],
+   "why": "Dhrystones: what SysInfo measures is how fast the host's emulator is",
+   "xy": [
+    98,
+    117
+   ]
+  },
+  {
+   "size": [
+    55,
+    74
+   ],
+   "why": "the factors, MFlops and chip speed, measured",
+   "xy": [
+    136,
+    126
+   ]
+  },
+  {
+   "size": [
+    52,
+    9
+   ],
+   "why": "Mips, measured",
+   "xy": [
+    40,
+    175
+   ]
+  },
+  {
+   "size": [
+    204,
+    9
+   ],
+   "why": "the bar of this machine, as long as the Dhrystones",
+   "xy": [
+    196,
+    118
+   ]
+  },
+  {
+   "size": [
+    62,
+    9
+   ],
+   "why": "MHz, measured",
+   "xy": [
+    540,
+    77
+   ]
+  },
+  {
+   "size": [
+    156,
+    9
+   ],
+   "why": "the comment, chosen by the Dhrystones",
+   "xy": [
+    478,
+    109
+   ]
+  }
+ ],
+ "profile": "aga",
+ "refsys_checksum": "b20236f1f02ccc4c-91d2af12e783",
+ "scenario": "sysinfo-speed",
+ "schema": "lxa-bundle/1",
+ "screen": {
+  "depth": 3,
+  "height": 256,
+  "width": 640
+ },
+ "snapshot": "print",
+ "window": null
+}
