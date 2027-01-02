@@ -2913,54 +2913,28 @@ APTR _exec_AddTask ( register struct ExecBase *SysBase __asm("a6"),
 }
 
 /*
- * A task or process whose initial code returns lands here (the return
+ * Where the initial code of a task or a process returns to (the return
  * address on its initial stack).  A process ends through dos Exit() with
- * the code it returned in d0 - its return code (NP_ExitCode, System()
- * see it, as on AmigaOS); a task through RemTask().
+ * the code it returned in d0 - its return code (NP_ExitCode, System() see it,
+ * as on AmigaOS); a task through RemTask().  Which one it is was settled when it
+ * was made: a program may call a plain task NT_PROCESS (probe exec/tasktype).
  */
 void _defaultTaskExit (void);
-void _defaultTaskExitRC (LONG rc);
 
 asm(
 "        .text                                                                              \n"
 "        .even                                                                              \n"
+"        .globl     __defaultProcessExit                                                    \n"
+"__defaultProcessExit:                                                                      \n"
+"        move.l     d0, d1                          | the process's return code             \n"
+"        movea.l    _DOSBase, a6                                                            \n"
+"        jsr        -144(a6)                        | Exit()                                \n"
 "__defaultTaskExit:                                                                         \n"
-"        move.l     d0, -(sp)                       | the task's return code                \n"
-"        jsr        __defaultTaskExitRC                                                     \n"
-"        addq.l     #4, sp                                                                  \n"
+"        movea.l    4, a6                           | SysBase                               \n"
+"        suba.l     a1, a1                                                                  \n"
+"        jsr        -288(a6)                        | RemTask(0)                            \n"
 "        rts                                                                                \n"
 );
-
-void _defaultTaskExitRC (LONG rc)
-{
-    DPUTS (LOG_DEBUG, "_exec: _defaultTaskExit() called\n");
-
-    struct Task *me = FindTask(NULL);
-    if (me->tc_Node.ln_Type == NT_PROCESS)
-    {
-        DPUTS(LOG_DEBUG, "_exec: _defaultTaskExit() -> calling Exit(rc) for process\n");
-        asm(
-            "    move.l  %0, a6     \n" // DOSBase -> a6
-            "    move.l  %1, d1     \n" // returnCode
-            "    jsr    -144(a6)    \n" // Exit() - offset -144
-            : /* no outputs */
-            : "a" (DOSBase), "d" (rc)
-            : "cc", "d0", "d1", "a0", "a1", "a6"
-        );
-    }
-    else
-    {
-        /* Regular task - use RemTask */
-        asm(
-            "    move.l  4, a6      \n" // SysBase -> a6
-            "    suba.l  a1, a1     \n" // #0 -> a1
-            "    jsr    -288(a6)    \n" // RemTask(0)
-            : /* no outputs */
-            : /* no inputs */
-            : "cc", "d0", "d1", "a0", "a1", "a6"
-        );
-    }
-}
 
 extern ULONG lxa_io_sleeping;     /* tasks asleep in lxa_dos_io_settle() */
 
@@ -2981,13 +2955,8 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
         return;
     }
 
-    /* Additional validation: check if this looks like a valid Task structure */
-    if (task->tc_Node.ln_Type != NT_TASK && task->tc_Node.ln_Type != NT_PROCESS)
-    {
-        LPRINTF (LOG_ERROR, "_exec: RemTask() task 0x%08lx has invalid type %d - ignoring\n", 
-                 task, task->tc_Node.ln_Type);
-        return;
-    }
+    /* ln_Type says nothing: AddTask() leaves what the program put there, 0
+     * with AmigaBASIC (probe exec/tasktype) */
 
     /*
      * If this is a Process with a task number (CLI process), we need to free
@@ -3016,17 +2985,18 @@ void _exec_RemTask ( register struct ExecBase * SysBase __asm("a6"),
                     if (taskArray)
                     {
                         ULONG maxSlots = taskArray[0];
-                        if ((ULONG)proc->pr_TaskNum <= maxSlots)
+                        /* its own: a plain task may have the type NT_PROCESS */
+                        if ((ULONG)proc->pr_TaskNum <= maxSlots && taskArray[proc->pr_TaskNum] == (ULONG)&proc->pr_MsgPort)
                         {
                             Disable();
                             taskArray[proc->pr_TaskNum] = 0;  /* Mark slot as free */
                             Enable();
                             DPRINTF (LOG_DEBUG, "_exec: RemTask() cleared task slot %ld\n", proc->pr_TaskNum);
+                            proc->pr_TaskNum = 0;
                         }
                     }
                 }
             }
-            proc->pr_TaskNum = 0;
         }
     }
 
@@ -3552,15 +3522,8 @@ void _exec_Signal ( register struct ExecBase * SysBase __asm("a6"),
         return;
     }
     
-    /* Check if this looks like a valid task structure */
-    UBYTE nodeType = ___task->tc_Node.ln_Type;
-    if (nodeType != NT_TASK && nodeType != NT_PROCESS)
-    {
-        LPRINTF (LOG_ERROR, "_exec: Signal() task 0x%08lx has invalid type %d (expected NT_TASK=%d or NT_PROCESS=%d) - ignoring\n",
-                 ___task, nodeType, NT_TASK, NT_PROCESS);
-        return;
-    }
-    
+    /* its ln_Type may be anything (probe exec/tasktype) */
+
     /* Check if task has been removed (freed) - its state would be TS_REMOVED or garbage */
     if (___task->tc_State == TS_REMOVED)
     {

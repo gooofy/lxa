@@ -851,7 +851,7 @@ void U_prepareProcess (struct Process *process, APTR initPC, APTR finalPC, ULONG
         process->pr_Task.tc_SPReg = top;
     }
 
-	U_prepareTask (&process->pr_Task, initPC, finalPC, args);
+    U_prepareTask (&process->pr_Task, initPC, finalPC ? finalPC : (APTR)_defaultProcessExit, args);
 
     process->pr_MsgPort.mp_Node.ln_Type = NT_MSGPORT;
     process->pr_MsgPort.mp_Flags        = PA_SIGNAL;

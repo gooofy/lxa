@@ -175,6 +175,7 @@ void            U_freeTask       (struct Task *task);
 struct Task    *U_createTask     (STRPTR name, LONG pri, APTR initpc, ULONG stacksize);
 
 BOOL            U_isSystemSegment(BPTR seg);
+void            _defaultProcessExit (void);    /* exec.c: where a process's code returns to */
 void            U_prepareProcess (struct Process *process, APTR initPC, APTR finalPC, ULONG stacksize, char *args);
 
 /* io_Offset of a CMD_READ that dos.library sends for a CON: window (console.device
